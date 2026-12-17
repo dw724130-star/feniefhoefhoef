@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="classic">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CheckmatePad">
+  <meta name="theme-color" content="#111318">
+  <meta name="description" content="36 chess bots, challenges, powerups, and horror chess modes crafted natively for iPad touchscreens.">
+  <title>CheckmatePad — iPad Chess Bots &amp; Variants</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="apple-touch-icon" href="./assets/icon.svg">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <div id="app" class="app-root">
+    <!-- Top Header -->
+    <header class="topbar" id="topbar">
+      <div class="topbar-left">
+        <a href="#/" class="brand-link" id="brand-link" aria-label="CheckmatePad Home">
+          <span class="brand-icon" aria-hidden="true">♚</span>
+          <span class="brand-text">CheckmatePad</span>
+        </a>
+        <span class="topbar-badge" id="topbar-badge">36 Games · iPad Ready</span>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="pill-btn" id="btn-home-nav" hidden>
+          <span aria-hidden="true">←</span> All Games
+        </button>
+        <button type="button" class="icon-btn" id="btn-sound" aria-label="Toggle Sound" title="Toggle Sound">
+          🔊
+        </button>
+        <button type="button" class="icon-btn" id="btn-theme" aria-label="Switch Board Theme" title="Switch Board Theme">
+          🎨
+        </button>
+      </div>
+    </header>
+
+    <!-- HOME VIEW -->
+    <main id="home-view" class="home-view">
+      <section class="hero-strip">
+        <div class="hero-copy">
+          <h1>Chess Bots, Powerups &amp; Horror Variants</h1>
+          <p>All 36 modes rebuilt for iPad Safari — tap-or-drag play, touch-native portals &amp; catapults, zero desktop lockouts, and offline play.</p>
+        </div>
+        <div class="hero-controls">
+          <div class="search-box">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input type="search" id="search-input" placeholder="Search 36 games (e.g. MirrorFish, Portal, SCP)..." autocomplete="off" spellcheck="false">
+          </div>
+          <div class="category-tabs" id="category-tabs" role="tablist" aria-label="Game Categories">
+            <button type="button" class="cat-tab active" data-cat="all" role="tab" aria-selected="true">All <span class="count">36</span></button>
+            <button type="button" class="cat-tab" data-cat="bots" role="tab" aria-selected="false">Bots <span class="count">1</span></button>
+            <button type="button" class="cat-tab" data-cat="variant-bots" role="tab" aria-selected="false">Variant Bots <span class="count">15</span></button>
+            <button type="button" class="cat-tab" data-cat="challenges" role="tab" aria-selected="false">Challenges <span class="count">3</span></button>
+            <button type="button" class="cat-tab" data-cat="powerups" role="tab" aria-selected="false">Powerups <span class="count">4</span></button>
+            <button type="button" class="cat-tab" data-cat="horror" role="tab" aria-selected="false">Horror Chess <span class="count">13</span></button>
+          </div>
+        </div>
+      </section>
+
+      <div id="catalog-container" class="catalog-container"></div>
+
+      <footer class="site-footer">
+        <p>CheckmatePad — Original iPad-first open-source recreation inspired by the chess bot &amp; variant concepts featured on iwantcheckmate.com. Built for GitHub Pages.</p>
+      </footer>
+    </main>
+
+    <!-- PLAY VIEW -->
+    <main id="play-view" class="play-view" hidden>
+      <div class="play-layout">
+        <!-- Board Column -->
+        <section class="board-stage">
+          <div class="player-strip opponent-strip" id="opponent-strip">
+            <div class="strip-identity">
+              <div class="avatar-chip" id="opponent-avatar"></div>
+              <div class="strip-meta">
+                <div class="strip-name-row">
+                  <span class="strip-name" id="opponent-name">MirrorFish</span>
+                  <span class="elo-pill" id="opponent-elo">???</span>
+                </div>
+                <div class="strip-status" id="opponent-thinking">Your move</div>
+              </div>
+            </div>
+            <div class="captured-row" id="captured-by-black" aria-label="Pieces captured by opponent"></div>
+          </div>
+
+          <div class="board-frame" id="board-frame">
+            <div class="board-grid" id="board-grid" role="grid" aria-label="Chessboard"></div>
+            <svg class="board-fx-layer" id="board-fx-layer" viewBox="0 0 800 800" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div class="drag-ghost" id="drag-ghost" hidden></div>
+
+            <!-- In-board Modal Overlay (Promotion / Resign / Game Over) -->
+            <div class="board-modal-backdrop" id="board-modal" hidden>
+              <div class="board-modal-card" id="board-modal-card" role="dialog" aria-modal="true"></div>
+            </div>
+          </div>
+
+          <div class="player-strip you-strip">
+            <div class="strip-identity">
+              <div class="avatar-chip you-avatar">♔</div>
+              <div class="strip-meta">
+                <div class="strip-name-row">
+                  <span class="strip-name">You (White)</span>
+                  <span class="turn-pill" id="turn-pill">Your Turn</span>
+                </div>
+                <div class="strip-status" id="mode-tip">Tap a piece or drag to move</div>
+              </div>
+            </div>
+            <div class="captured-row" id="captured-by-white" aria-label="Pieces captured by you"></div>
+          </div>
+        </section>
+
+        <!-- iPad Touch Sidebar / Dock -->
+        <aside class="side-panel" id="side-panel">
+          <!-- Mode Info Card -->
+          <div class="panel-card mode-card" id="mode-card">
+            <div class="mode-card-header">
+              <span class="mode-category-badge" id="mode-category-badge">Variant Bot</span>
+              <span class="win-badge" id="win-badge" hidden>✓ Beaten</span>
+            </div>
+            <h2 class="mode-title" id="mode-title">MirrorFish</h2>
+            <p class="mode-desc" id="mode-desc"></p>
+            <div class="telemetry-box" id="telemetry-box" hidden></div>
+          </div>
+
+          <!-- Touch Action Controls (Mode-specific iPad buttons) -->
+          <div class="panel-card action-dock" id="action-dock" hidden>
+            <div class="dock-label" id="dock-label">Touch Controls</div>
+            <div class="dock-buttons" id="dock-buttons"></div>
+          </div>
+
+          <!-- Live Event Feed / Move History -->
+          <div class="panel-card history-card">
+            <div class="history-header">
+              <span>Moves &amp; Events</span>
+              <span class="move-count" id="move-count">0 moves</span>
+            </div>
+            <div class="event-banner" id="event-banner" hidden></div>
+            <div class="move-list" id="move-list"></div>
+          </div>
+
+          <!-- Primary Game Controls -->
+          <div class="game-controls">
+            <button type="button" class="ctrl-btn" id="btn-new-game">↻ New Game</button>
+            <button type="button" class="ctrl-btn" id="btn-undo">↶ Undo</button>
+            <button type="button" class="ctrl-btn danger" id="btn-resign">⚑ Resign</button>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
