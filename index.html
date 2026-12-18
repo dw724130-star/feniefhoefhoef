@@ -49,7 +49,7 @@
             <span class="side-label"><span class="pawn"></span> You play White</span>
           </div>
           <fieldset>
-            <legend>Difficulty</legend>
+            <legend>Difficulty for all games</legend>
             <div class="segments">
               <label><input type="radio" name="level" value="Beginner">Beginner</label>
               <label><input type="radio" name="level" value="Casual">Casual</label>
@@ -57,9 +57,10 @@
               <label><input type="radio" name="level" value="Advanced">Advanced</label>
               <label><input type="radio" name="level" value="Master">Master</label>
             </div>
+            <p class="rating-note">Estimated Elo for standard chess. Variant strength can differ.</p>
           </fieldset>
           <fieldset>
-            <legend>Time per side</legend>
+            <legend>Time per side · Standard chess</legend>
             <div class="segments">
               <label><input type="radio" name="minutes" value="0" checked>Untimed</label>
               <label><input type="radio" name="minutes" value="3">3 min</label>
@@ -104,7 +105,7 @@
               <div class="strip-meta">
                 <div class="strip-name-row">
                   <span class="strip-name" id="opponent-name">MirrorFish</span>
-                  <span class="elo-pill" id="opponent-elo">???</span>
+                  <span class="elo-pill" id="opponent-elo"></span>
                 </div>
                 <div class="strip-status" id="opponent-thinking" aria-live="polite">Your move</div>
               </div>

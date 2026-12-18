@@ -50,7 +50,7 @@ class EngineClient {
           if (payload.type === 'chooseMove') {
             resolve(chooseBotMove(payload.state, payload.request));
           } else {
-            resolve(evaluatePlayerMoveRank(payload.state, payload.playedMove));
+            resolve(evaluatePlayerMoveRank(payload.state, payload.playedMove, payload.level));
           }
         } catch (err) {
           reject(err);
@@ -75,8 +75,8 @@ class EngineClient {
     return this._dispatch({ type: 'chooseMove', state, request });
   }
 
-  evaluatePlayerMove(state, playedMove) {
-    return this._dispatch({ type: 'evalPlayerMove', state, playedMove });
+  evaluatePlayerMove(state, playedMove, level) {
+    return this._dispatch({ type: 'evalPlayerMove', state, playedMove, level });
   }
 }
 

@@ -19,6 +19,7 @@ import {
 } from './chess-core.js';
 
 import { createClock } from './clock.js';
+import { estimatedElo } from './difficulty.js';
 import { engineClient } from './engine-client.js';
 import { CATEGORIES, getGameById, getGamesByCategory } from './games-catalog.js';
 import {
@@ -47,7 +48,11 @@ const THEMES = ['classic', 'royal', 'emerald'];
 const THEME_NAMES = { classic: 'Wood', royal: 'Royal Purple', emerald: 'Emerald' };
 
 function loadBeaten() {
-  try { return JSON.parse(localStorage.getItem('checkmatepad_beaten') || '{}'); }
+  try {
+    const beaten = JSON.parse(localStorage.getItem('checkmatepad_beaten') || '{}');
+    if (beaten['stockfish-tony']) beaten.switchfish = true;
+    return beaten;
+  }
   catch { return {}; }
 }
 
@@ -153,6 +158,15 @@ function init() {
   document.querySelector('.pawn').innerHTML = getPieceSVG('p', 'w');
   applyTheme();
   updateSoundButton();
+  const levels = document.querySelectorAll('[name=level]');
+  const savedLevel = localStorage.getItem('checkmatepad_level');
+  for (const option of levels) {
+    const estimate = document.createElement('small');
+    estimate.textContent = `≈${estimatedElo(option.value)} Elo`;
+    option.parentElement.append(estimate);
+    if (option.value === savedLevel) option.checked = true;
+    option.addEventListener('change', () => localStorage.setItem('checkmatepad_level', option.value));
+  }
   buildBoardSquares();
   bindGlobalEvents();
   handleRoute();
@@ -345,7 +359,7 @@ function startGame(game, options = {}) {
   app.state = session.state;
   app.ctx = session.ctx;
   const classic = game.id === 'tony-normal';
-  app.level = classic ? document.querySelector('[name=level]:checked').value : null;
+  app.level = document.querySelector('[name=level]:checked').value;
   const ms = classic ? Number(document.querySelector('[name=minutes]:checked').value) * 60000 : 0;
   clock.reset(ms ? { w: ms, b: ms } : null);
   app.busy = false;
@@ -363,8 +377,8 @@ function startGame(game, options = {}) {
   // Populate static mode metadata
   const cat = CATEGORIES.find(c => c.id === game.category);
   el.modeCategoryBadge.textContent = cat?.label || game.category;
-  el.modeTitle.textContent = app.level ? 'Tony · ' + app.level : game.name;
-  el.modeDesc.textContent = app.level
+  el.modeTitle.textContent = classic ? 'Tony · ' + app.level : game.name;
+  el.modeDesc.textContent = classic
     ? 'You play White · ' + (ms ? ms / 60000 + ' minutes per side' : 'Untimed')
     : game.rules;
   el.modeTip.textContent = game.tip;
@@ -385,8 +399,8 @@ function startClockFishTimer() {
     if (!app.game || app.game.id !== 'clockfish' || app.gameOver || app.busy || app.state?.turn !== 'w') return;
     const elapsed = Math.min(5, (Date.now() - app.ctx.turnStartTime) / 1000);
     const liveElo = Math.round(200 + (elapsed / 5) * 3400);
-    const label = `${liveElo} ELO · ${elapsed.toFixed(1)}s`;
-    if (el.opponentElo.textContent !== label) el.opponentElo.textContent = label;
+    const label = `ClockFish strength: ${liveElo} points · ${elapsed.toFixed(1)}s`;
+    if (el.telemetryBox.textContent !== label) el.telemetryBox.textContent = label;
   }, 90);
 }
 
@@ -850,7 +864,7 @@ async function executeWhiteMove(move, dropped = false) {
     app.busy = true;
     renderAll();
     try {
-      evalInfo = await engineClient.evaluatePlayerMove(preState, move);
+      evalInfo = await engineClient.evaluatePlayerMove(preState, move, app.level);
     } catch {
       evalInfo = { rank: 1, total: 1, isBest: true };
     }
@@ -1095,7 +1109,8 @@ function renderAll() {
 function renderStatusStrips() {
   if (!app.game || !app.ctx) return;
   if (el.opponentName.textContent !== app.ctx.opponentName) el.opponentName.textContent = app.ctx.opponentName;
-  el.opponentElo.textContent = app.level || (app.ctx.eloDisplay === '???' ? '???' : `${app.ctx.eloDisplay} ELO`);
+  el.opponentElo.textContent = `${app.level} · ≈${estimatedElo(app.level, app.game)} Elo`;
+  el.opponentElo.title = 'Estimated base difficulty. Special rules and adaptive bots can change playing strength.';
   el.opponentThinking.textContent = app.busy
     ? 'Thinking…'
     : app.gameOver ? 'Game Over' : 'Waiting for your move';

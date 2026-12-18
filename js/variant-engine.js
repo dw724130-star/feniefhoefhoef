@@ -1,6 +1,6 @@
 /**
  * CheckmatePad — Variant Controller for All 36 Game Modes
- * Handles custom board setups, dynamic ELO bots, iPad touch powerups,
+ * Handles custom board setups, dynamic points bots, iPad touch powerups,
  * challenges, and all 13 Horror Chess anomaly behaviors.
  */
 
@@ -65,11 +65,10 @@ export function createVariantSession(game, options = {}) {
   const ctx = {
     gameId: game.id,
     elo: game.baseElo,
-    eloDisplay: game.eloLabel,
     opponentName: game.opponentName,
     activeTool: 'move', // iPad touch mode ('move', 'portal-blue', 'portal-orange', 'midas', 'sniper', 'catapult', 'spawn-pawn', 'spot-waldo')
     // Bot-specific state
-    isStockfishMode: true, // stockfish-tony
+    strongPersona: true, // switchfish
     checksGiven: 0, // panicfish
     botMoves: 0, // tiredfish
     zebraNext: 'light', // zebrafish
@@ -106,7 +105,7 @@ export function createVariantSession(game, options = {}) {
       state.board[DRAGON_SPAWN_ORDER[i]] = { type: 'd', color: 'w' };
     }
     state.positionCounts[positionKey(state)] = 1;
-    ctx.telemetry = `Dragons: ${count} · Beat Tony (2100) with as few as possible`;
+    ctx.telemetry = `Dragons: ${count} · Beat Tony with as few as possible`;
   } else if (game.id === 'trojan-horse') {
     state = fromFEN(START_FEN);
     // Replace White Knights on b1 (57) and g1 (62) with Trojan Horses ('t')
@@ -156,15 +155,15 @@ export function createVariantSession(game, options = {}) {
   } else if (game.id === 'zebrafish') {
     ctx.telemetry = 'Next ZebraFish target: Light squares';
   } else if (game.id === 'panicfish') {
-    ctx.telemetry = 'PanicFish ELO: 3600 (Checks delivered: 0)';
+    ctx.telemetry = 'PanicFish strength: 3600 (Checks delivered: 0)';
   } else if (game.id === 'tiredfish') {
-    ctx.telemetry = 'TiredFish ELO: 3600 (-50 per move)';
+    ctx.telemetry = 'TiredFish strength: 3600 (-50 per move)';
   } else if (game.id === 'tony-gains') {
-    ctx.telemetry = 'Tony ELO: 250 (+200 if you miss #1 best move)';
-  } else if (game.id === 'stockfish-tony') {
-    ctx.telemetry = 'Active Persona: Stockfish (3600) — flips on capture';
+    ctx.telemetry = 'Tony strength: 250 (+200 if you miss #1 best move)';
+  } else if (game.id === 'switchfish') {
+    ctx.telemetry = 'SwitchFish starts at full strength and switches on capture.';
   } else if (game.id === 'clockfish') {
-    ctx.telemetry = 'ClockFish climbs 200 → 3600 ELO over 5s! Move fast!';
+    ctx.telemetry = 'ClockFish climbs 200 → 3600 points over 5s! Move fast!';
   } else if (game.id === 'infinite-pawns') {
     ctx.telemetry = ctx.infiniteMode === 'and'
       ? 'Mode: Move + Add 1 Pawn every turn'
@@ -385,30 +384,27 @@ export function onAfterWhiteMove(state, ctx, move, evalInfo = null) {
   if (ctx.gameId === 'tony-gains' && evalInfo) {
     if (!evalInfo.isBest) {
       ctx.elo = Math.min(3600, ctx.elo + 200);
-      ctx.eloDisplay = String(ctx.elo);
-      events.push(`Not the #1 move (#${evalInfo.rank}) — Tony gains +200 ELO → ${ctx.elo}!`);
+      events.push(`Not the #1 move (#${evalInfo.rank}) — Tony gains +200 points → ${ctx.elo}!`);
     } else {
-      events.push(`Best move! Tony stays at ${ctx.elo} ELO.`);
+      events.push(`Best move! Tony stays at ${ctx.elo} points.`);
     }
-    ctx.telemetry = `Tony ELO: ${ctx.elo} (+200 when you miss #1 best move)`;
+    ctx.telemetry = `Tony strength: ${ctx.elo} (+200 when you miss #1 best move)`;
   }
 
   if (ctx.gameId === 'panicfish') {
     if (isInCheck(ns, 'b')) {
       ctx.checksGiven++;
       ctx.elo = Math.max(100, ctx.elo - 300);
-      ctx.eloDisplay = String(ctx.elo);
-      events.push(`Check! PanicFish panics and drops -300 ELO → ${ctx.elo}!`);
+      events.push(`Check! PanicFish panics and drops -300 points → ${ctx.elo}!`);
     }
-    ctx.telemetry = `PanicFish ELO: ${ctx.elo} (Checks given: ${ctx.checksGiven})`;
+    ctx.telemetry = `PanicFish strength: ${ctx.elo} (Checks given: ${ctx.checksGiven})`;
   }
 
   if (ctx.gameId === 'clockfish') {
     const elapsedSec = Math.min(5, (Date.now() - ctx.turnStartTime) / 1000);
     ctx.elo = Math.round(200 + (elapsedSec / 5) * 3400);
-    ctx.eloDisplay = String(ctx.elo);
-    events.push(`Took ${elapsedSec.toFixed(1)}s → ClockFish locked at ${ctx.elo} ELO!`);
-    ctx.telemetry = `Last turn: ${elapsedSec.toFixed(1)}s → ClockFish played at ${ctx.elo} ELO`;
+    events.push(`Took ${elapsedSec.toFixed(1)}s → ClockFish locked at ${ctx.elo} points!`);
+    ctx.telemetry = `Last turn: ${elapsedSec.toFixed(1)}s → ClockFish played at ${ctx.elo} points`;
   }
 
   // Containment Breach cooldown/active ticks
@@ -573,19 +569,17 @@ export function onAfterBlackMove(state, ctx, blackMove, aiResult = null) {
   if (ctx.gameId === 'tiredfish') {
     ctx.botMoves++;
     ctx.elo = Math.max(100, 3600 - ctx.botMoves * 50);
-    ctx.eloDisplay = String(ctx.elo);
-    ctx.telemetry = `TiredFish ELO: ${ctx.elo} (Move #${ctx.botMoves}, -50 ELO/move)`;
+    ctx.telemetry = `TiredFish strength: ${ctx.elo} (Move #${ctx.botMoves}, -50 points per move)`;
   }
 
-  if (ctx.gameId === 'stockfish-tony') {
+  if (ctx.gameId === 'switchfish') {
     if (blackMove.captured) {
-      ctx.isStockfishMode = !ctx.isStockfishMode;
-      ctx.elo = ctx.isStockfishMode ? 3600 : 250;
-      ctx.eloDisplay = String(ctx.elo);
-      ctx.opponentName = ctx.isStockfishMode ? 'Stockfish' : 'Tony';
-      events.push(`Capture! Bot switched to ${ctx.opponentName} (${ctx.elo} ELO)!`);
+      ctx.strongPersona = !ctx.strongPersona;
+      ctx.elo = ctx.strongPersona ? 3600 : 250;
+      ctx.opponentName = ctx.strongPersona ? 'SwitchFish' : 'Tony';
+      events.push(`Capture! Switched to ${ctx.opponentName}.`);
     }
-    ctx.telemetry = `Active Persona: ${ctx.opponentName} (${ctx.elo}) — flips on capture`;
+    ctx.telemetry = `${ctx.opponentName} · ${ctx.strongPersona ? "Full" : "Reduced"} strength · Switches on capture`;
   }
 
   if (ctx.gameId === 'zebrafish') {

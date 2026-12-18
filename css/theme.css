@@ -124,6 +124,9 @@ legend { padding: 0; font-size: .88rem; font-weight: 650; margin-bottom: 7px; }
   padding: 0 6px;
 }
 .segments input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.segments label:has(small) { align-content: center; gap: 2px; min-height: 52px; }
+.segments small { font: 500 .75rem var(--numbers); white-space: nowrap; }
+.rating-note { margin-top: 6px; color: var(--muted); font-size: .78rem; }
 .segments label:hover { background: var(--soft); }
 .segments label:has(:checked) { background: var(--primary); color: var(--raised); }
 .segments label:has(:focus-visible) { outline-offset: -4px; outline-color: var(--secondary); }
@@ -210,6 +213,7 @@ legend { padding: 0; font-size: .88rem; font-weight: 650; margin-bottom: 7px; }
 .avatar-chip, .avatar-chip .sigil { width: 42px; height: 42px; border-radius: var(--radius-none); flex: none; }
 .you-avatar { display: grid; place-items: center; color: var(--paper); background: var(--primary); }
 .strip-meta { min-width: 0; }
+.opponent-strip .strip-name-row { flex-wrap: wrap; row-gap: 2px; }
 .strip-name, .strip-status { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
 .strip-name { font-weight: 700; letter-spacing: -.025em; }
 .strip-status { font-size: .8rem; color: var(--muted); margin-top: 3px; }

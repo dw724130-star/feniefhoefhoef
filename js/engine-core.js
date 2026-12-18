@@ -19,6 +19,7 @@ import {
   isSquareBlocked,
   moveKey
 } from './chess-core.js';
+import { usesVariantProfile } from './difficulty.js';
 
 const LEVELS = {
   Beginner: { depth: 1, ms: 80, noiseRating: 300 },
@@ -27,6 +28,21 @@ const LEVELS = {
   Advanced: { depth: 5, ms: 850, best: true },
   Master: { depth: 9, ms: 3200, best: true }
 };
+
+// These variants originally ranked every move and broke near-ties within 12 cp.
+// Keep the lower tiers below that ceiling without changing standard Tony.
+const VARIANT_LEVELS = {
+  Beginner: LEVELS.Beginner,
+  Casual: LEVELS.Casual,
+  Intermediate: LEVELS.Intermediate,
+  Advanced: { depth: 3, ms: 420, noiseRating: 2650 },
+  Master: { depth: 3, ms: 480, noiseRating: 3600 }
+};
+
+export function searchLevel(mode, elo, difficulty) {
+  const variant = usesVariantProfile(mode, elo);
+  return (variant ? VARIANT_LEVELS : LEVELS)[difficulty];
+}
 
 const INF = 1000000;
 const MATE = 100000;
@@ -456,54 +472,32 @@ function selectByElo(ranked, elo) {
 }
 
 /**
- * Main AI decision entry point supporting all 16 bot personalities & standard Stockfish/Tony.
+ * Main AI decision entry point supporting all 16 bot personalities & standard chess.
  */
 export function chooseBotMove(state, request = {}) {
   const {
-    mode = 'stockfish',
+    mode = 'standard',
     elo = 3600,
     mirrorRank = 1,
     zebraColor = 'light',
     pawnsAsQueens = false
   } = request;
 
-  // Determine search depth & budget from ELO and mode
-  const needsFullRanking = [
-    'mirrorfish', 'betafish', 'drawfish', 'geometricfish',
-    'blunderfish', 'torturefish', 'simpfish', 'checkfish', 'zebrafish', 'scaredfish'
-  ].includes(mode);
-
-  let maxDepth = 3;
-  let timeBudgetMs = 420;
-  if (elo <= 500 && !needsFullRanking) {
-    maxDepth = 1;
-    timeBudgetMs = 120;
-  } else if (elo <= 1400 && !needsFullRanking) {
-    maxDepth = 2;
-    timeBudgetMs = 200;
-  } else if (elo <= 2200 && !needsFullRanking) {
-    maxDepth = 3;
-    timeBudgetMs = 320;
-  } else {
-    maxDepth = 3;
-    timeBudgetMs = 480;
-  }
-
-  const level = mode === 'standard' && LEVELS[request.level];
-  if (level) {
-    maxDepth = level.depth;
-    timeBudgetMs = Math.min(level.ms, request.budget ?? Infinity);
-  }
+  // Difficulty controls how far we look. Personality controls which move we pick.
+  // Only standard chess can discard the lower-ranked alternatives.
+  const level = searchLevel(mode, request.elo, request.level);
+  const standard = mode === 'standard' && level;
+  const fallbackDepth = elo <= 500 ? 1 : elo <= 1400 ? 2 : 3;
   const ranked = rankMoves(state, {
-    bestOnly: !!level?.best,
-    maxDepth,
-    timeBudgetMs,
+    bestOnly: Boolean(standard && level.best),
+    maxDepth: level?.depth ?? fallbackDepth,
+    timeBudgetMs: Math.min(level?.ms ?? 480, request.budget ?? Infinity),
     pawnsAsQueens: pawnsAsQueens || mode === 'scaredfish'
   });
 
   if (ranked.length === 0) return { move: null, note: 'No legal moves' };
 
-  if (level) {
+  if (standard) {
     const entry = level.best ? ranked[0] : selectByElo(ranked, level.noiseRating).entry;
     return { ...entry, note: request.level };
   }
@@ -574,7 +568,7 @@ export function chooseBotMove(state, request = {}) {
       rank: idx + 1,
       total: ranked.length,
       blundered,
-      note: blundered ? '5% BLUNDER TRIGGERED! Played worst move!' : 'Played top Stockfish move (95%)'
+      note: blundered ? '5% BLUNDER TRIGGERED! Played worst move!' : 'Played the top move (95%)'
     };
   }
 
@@ -695,14 +689,16 @@ export function chooseBotMove(state, request = {}) {
     };
   }
 
-  // Standard ELO-scaled selection (Tony, Stockfish, PanicFish, TiredFish, Tony Gains, ClockFish, Stockfish/Tony)
-  const { entry, rank } = selectByElo(ranked, elo);
+  // Dynamic bots change strength within the selected tier. Their points
+  // are a game mechanic, not a measured chess rating.
+  const strength = (level?.noiseRating ?? 3600) * (elo / 3600);
+  const { entry, rank } = selectByElo(ranked, strength);
   return {
     move: entry.move,
     score: entry.score,
     rank,
     total: ranked.length,
-    note: `Playing at ~${Math.round(elo)} ELO`
+    note: ''
   };
 }
 
@@ -710,8 +706,12 @@ export function chooseBotMove(state, request = {}) {
  * Evaluate the rank (1 = best) of a player's move in the pre-move state.
  * Used by MirrorFish and Tony Gains.
  */
-export function evaluatePlayerMoveRank(preState, playedMove) {
-  const ranked = rankMoves(preState, { maxDepth: 2, timeBudgetMs: 260 });
+export function evaluatePlayerMoveRank(preState, playedMove, difficulty) {
+  const level = LEVELS[difficulty];
+  const ranked = rankMoves(preState, {
+    maxDepth: level?.depth ?? 2,
+    timeBudgetMs: level?.ms ?? 260
+  });
   const targetKey = moveKey(playedMove);
   let idx = ranked.findIndex(r => moveKey(r.move) === targetKey);
   if (idx < 0) idx = ranked.length - 1;

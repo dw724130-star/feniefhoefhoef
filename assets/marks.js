@@ -17,7 +17,7 @@ const paths = {
   torturefish: 'M4 3l4 1 11 12-3 3L4 7z M14 20l6-6m-3 3 5 5 M15 8l3-4 3-1-1 4-3 3 M9 14l-4 5-2-2 4-5 M3 14l7 7 M6 18l-4 4',
   blunderfish: 'M11 2l3 6 7-3-3 7 4 5-7-1-4 6-2-7-7-1 6-5z M12 9v3m0 2v.1',
   geometricfish: 'M12 2 22 20H2z M7 11h10l-5 9z M10 15h4l-2-4z',
-  'stockfish-tony': 'M3 8h17l-5-5 M21 16H4l5 5',
+  'switchfish': 'M3 8h17l-5-5 M21 16H4l5 5',
   panicfish: 'M14 2 4 14h7l-1 8L20 9h-7z',
   tiredfish: 'M3 12h18v9H3z M6 15v3 M9 9l4-6h-4 M15 5h5l-5 4h5',
   'tony-gains': 'M3 20v-5m5 5v-8m5 8v-5m6 5V9 M3 10l5-5 5 4 7-7m-5 0h5v5',
