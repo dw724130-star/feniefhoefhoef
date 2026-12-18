@@ -6,12 +6,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="CheckmatePad">
-  <meta name="theme-color" content="#111318">
+  <meta name="theme-color" content="#f6f4eb">
   <meta name="description" content="36 chess bots, challenges, powerups, and horror chess modes crafted natively for iPad touchscreens.">
-  <title>CheckmatePad — iPad Chess Bots &amp; Variants</title>
+  <title>CheckmatePad — Chess &amp; Variants</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="apple-touch-icon" href="./assets/icon.svg">
+  <link rel="stylesheet" href="./css/theme.css">
   <link rel="stylesheet" href="./css/styles.css">
 </head>
 <body>
@@ -20,21 +21,19 @@
     <header class="topbar" id="topbar">
       <div class="topbar-left">
         <a href="#/" class="brand-link" id="brand-link" aria-label="CheckmatePad Home">
-          <span class="brand-icon" aria-hidden="true">♚</span>
+          <img src="./assets/icon.svg" alt="" width="36" height="36">
           <span class="brand-text">CheckmatePad</span>
         </a>
-        <span class="topbar-badge" id="topbar-badge">36 games</span>
+        <a class="topbar-badge" id="topbar-badge" href="#library">Game library</a>
       </div>
       <div class="topbar-right">
         <button type="button" class="pill-btn" id="btn-home-nav" hidden>
-          <span aria-hidden="true">←</span> All Games
+          <span data-icon="back"></span> All games
         </button>
         <button type="button" class="icon-btn" id="btn-sound" aria-label="Toggle Sound" title="Toggle Sound">
-          🔊
+          
         </button>
-        <button type="button" class="icon-btn" id="btn-theme" aria-label="Switch Board Theme" title="Switch Board Theme">
-          🎨
-        </button>
+        <button type="button" class="icon-btn" id="btn-theme" aria-label="Switch Board Theme" title="Switch Board Theme"><span data-icon="board"></span></button>
       </div>
     </header>
 
@@ -42,10 +41,13 @@
     <main id="home-view" class="home-view">
       <section class="hero-strip">
         <div class="hero-copy">
-          <h1>Play chess</h1>
-          <p>Face Tony as White, or explore 35 games with a twist.</p>
+          <h1>Your<br>move<span>.</span></h1>
         </div>
         <div class="setup" id="setup">
+          <div class="match-heading">
+            <div><div class="eyebrow">Standard chess</div><h2>Play against Tony</h2></div>
+            <span class="side-label"><span class="pawn"></span> You play White</span>
+          </div>
           <fieldset>
             <legend>Difficulty</legend>
             <div class="segments">
@@ -65,29 +67,30 @@
               <label><input type="radio" name="minutes" value="10">10 min</label>
             </div>
           </fieldset>
-          <a class="start" href="#/play/tony-normal">Play Tony →</a>
+          <a class="start" href="#/play/tony-normal">Start game <span data-icon="arrow"></span></a>
         </div>
-        <div class="hero-controls">
+      </section>
+      <section id="library" class="hero-controls">
+          <div class="library-heading">
+            <h2>Game library <span id="result-count" aria-live="polite">36</span></h2>
           <div class="search-box">
-            <span class="search-icon" aria-hidden="true">⌕</span>
+            <span class="search-icon" data-icon="search"></span>
             <input type="search" id="search-input" placeholder="Search games…" aria-label="Search games" autocomplete="off" spellcheck="false">
           </div>
-          <div class="category-tabs" id="category-tabs" role="tablist" aria-label="Game Categories">
-            <button type="button" class="cat-tab active" data-cat="all" role="tab" aria-selected="true">All <span class="count">36</span></button>
-            <button type="button" class="cat-tab" data-cat="bots" role="tab" aria-selected="false">Bots <span class="count">1</span></button>
-            <button type="button" class="cat-tab" data-cat="variant-bots" role="tab" aria-selected="false">Variant Bots <span class="count">15</span></button>
-            <button type="button" class="cat-tab" data-cat="challenges" role="tab" aria-selected="false">Challenges <span class="count">3</span></button>
-            <button type="button" class="cat-tab" data-cat="powerups" role="tab" aria-selected="false">Powerups <span class="count">4</span></button>
-            <button type="button" class="cat-tab" data-cat="horror" role="tab" aria-selected="false">Horror Chess <span class="count">13</span></button>
           </div>
-        </div>
+          <div class="category-tabs" id="category-tabs" role="group" aria-label="Game Categories">
+            <button type="button" class="cat-tab active" data-cat="all" aria-pressed="true">All <span class="count">36</span></button>
+            <button type="button" class="cat-tab" data-cat="bots" aria-pressed="false">Bots <span class="count">1</span></button>
+            <button type="button" class="cat-tab" data-cat="variant-bots" aria-pressed="false">Variant Bots <span class="count">15</span></button>
+            <button type="button" class="cat-tab" data-cat="challenges" aria-pressed="false">Challenges <span class="count">3</span></button>
+            <button type="button" class="cat-tab" data-cat="powerups" aria-pressed="false">Powerups <span class="count">4</span></button>
+            <button type="button" class="cat-tab" data-cat="horror" aria-pressed="false">Horror Chess <span class="count">13</span></button>
+          </div>
       </section>
 
       <div id="catalog-container" class="catalog-container"></div>
 
-      <footer class="site-footer">
-        <p>CheckmatePad — Original iPad-first open-source recreation inspired by the chess bot &amp; variant concepts featured on iwantcheckmate.com. Built for GitHub Pages.</p>
-      </footer>
+      <footer class="site-footer">CheckmatePad &nbsp; / &nbsp; Chess bots, challenges and variants</footer>
     </main>
 
     <!-- PLAY VIEW -->
@@ -123,7 +126,7 @@
 
           <div class="player-strip you-strip">
             <div class="strip-identity">
-              <div class="avatar-chip you-avatar">♔</div>
+              <div class="avatar-chip you-avatar" data-icon="user"></div>
               <div class="strip-meta">
                 <div class="strip-name-row">
                   <span class="strip-name">You</span>
@@ -143,7 +146,7 @@
           <div class="panel-card mode-card" id="mode-card">
             <div class="mode-card-header">
               <span class="mode-category-badge" id="mode-category-badge">Variant Bot</span>
-              <span class="win-badge" id="win-badge" hidden>✓ Beaten</span>
+              <span class="win-badge" id="win-badge" hidden>Won</span>
             </div>
             <h2 class="mode-title" id="mode-title">MirrorFish</h2>
             <p class="mode-desc" id="mode-desc"></p>
@@ -168,9 +171,9 @@
 
           <!-- Primary Game Controls -->
           <div class="game-controls">
-            <button type="button" class="ctrl-btn" id="btn-new-game">↻ New Game</button>
-            <button type="button" class="ctrl-btn" id="btn-undo">↶ Undo</button>
-            <button type="button" class="ctrl-btn danger" id="btn-resign">⚑ Resign</button>
+            <button type="button" class="ctrl-btn" id="btn-new-game"><span data-icon="new"></span> New game</button>
+            <button type="button" class="ctrl-btn" id="btn-undo"><span data-icon="undo"></span> Undo</button>
+            <button type="button" class="ctrl-btn danger" id="btn-resign"><span data-icon="flag"></span> Resign</button>
           </div>
         </aside>
       </div>

@@ -716,7 +716,7 @@ export function moveToSAN(s, move, allLegal = null) {
   if (move.captured || move.ep) san += 'x';
   san += sqToAlg(move.to);
   if (move.promotion) san += '=' + move.promotion.toUpperCase();
-  if (move.viaPortal !== undefined && move.viaPortal !== null) san += '🌀';
+  if (move.viaPortal !== undefined && move.viaPortal !== null) san += ' [P]';
 
   const after = searchChild(s, move);
   if (isInCheck(after, after.turn)) {

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 380" fill="none">
+  <!-- A two-colour engraved knight above a receding chessboard. -->
+  <defs>
+    <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0 5 5 0" stroke="#093633" opacity=".32"/>
+    </pattern>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#ffb378"/><stop offset="1" stop-color="#f57551"/>
+    </linearGradient>
+  </defs>
+  <path fill="#103b39" d="M0 0h600v380H0z"/>
+  <circle cx="466" cy="179" r="143" fill="url(#sun)"/>
+  <g stroke="#fff3d8" opacity=".35">
+    <circle cx="466" cy="179" r="156"/><circle cx="466" cy="179" r="170"/>
+    <path d="M0 240h600M0 248h600M0 256h600"/>
+  </g>
+  <g fill="#ffdf98">
+    <path id="star" d="M298 132q0 13 13 13-13 0-13 13 0-13-13-13 13 0 13-13"/>
+    <use href="#star" x="-68" y="65"/><use href="#star" x="261" y="-85"/>
+    <circle cx="250" cy="171" r="2.5"/><circle cx="186" cy="225" r="2"/>
+  </g>
+  <path fill="#82b4a2" d="M0 264h600v116H0z"/>
+  <path fill="#205651" d="M0 264h52l-42 20H0zm122 0h70l-18 20H92zm140 0h70l6 20h-82zm140 0h70l30 20h-82zm140 0h58v20h-16zM10 284h82l-48 32H-57zm164 0h82l-10 32H145zm164 0h82l29 32H348zm164 0h82l67 32H550zM44 316h101l-58 64H-52zm202 0h102l20 64H226zm203 0h101l96 64H507z"/>
+  <path fill="#062c2b" opacity=".65" d="M155 315h351l-48 24H57z"/>
+  <!-- Ivory rook -->
+  <g stroke="#092e30" stroke-width="4" stroke-linejoin="round" fill="#f9edce">
+    <path d="M79 309v-13l10-11 3-49-13-12v-27h16v13h15v-13h16v13h15v-13h16v27l-13 12 3 49 10 11v13z"/>
+    <path d="M92 236h52M89 285h58M79 296h78"/>
+  </g>
+  <path fill="url(#hatch)" d="M118 222h36l-12 14 3 48 9 14v9h-32l-5-22z"/>
+  <!-- Knight silhouette -->
+  <g stroke="#082b2c" stroke-linejoin="round" stroke-linecap="round" stroke-width="5">
+    <path fill="#f9edce" d="M306 299c6-47 80-72 83-127l-38 20q-18 39-44 18l-15-17 1-15 56-68-6-46 37 23 28-36 4 35c103 3 135 112 106 213z"/>
+    <path fill="#092f31" d="M412 86c103 3 135 112 106 208h-75c56-90 37-179-31-208z"/>
+    <path fill="#a9c8b6" stroke="none" d="M389 172q18-16 28-37-6 93-55 128l-28 26h-22c19-44 75-68 77-117"/>
+    <path fill="url(#hatch)" stroke="none" d="M413 133q55 60-22 152h-73q76-50 95-152"/>
+    <path d="M344 135l24-7-13 15zM306 187l9-10M310 207l18-10M386 175l10-17M356 85l13 12"/>
+    <path stroke="#f9edce" stroke-width="3" d="M458 111q76 59 34 169m4-119 15-5m-10 22 17-3m-13 23 17-1m-18 23 17 1m-20 21 17 3m-23 19 17 5"/>
+    <path fill="#f9edce" d="M292 315v-14l18-13h204l19 13v14zM293 302h238"/>
+  </g>
+  <path fill="#f8eaca" d="M316 292h195v5H316z"/>
+  <!-- Foreground pawn -->
+  <g fill="#092f31" stroke="#092f31" stroke-width="4">
+    <path d="M171 353v-12l10-9q2-23 18-38-16-13-2-30a21 21 0 1 1 26 0q14 17-2 30 16 15 18 38l10 9v12z"/>
+    <path stroke="#a5caba" stroke-width="3" d="M182 332h54m-40-39h27m-49 50h72M197 245q0-11 11-13"/>
+  </g>
+</svg>

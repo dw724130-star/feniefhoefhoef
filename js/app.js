@@ -37,9 +37,9 @@ import {
 import {
   getPieceSVG,
   getGoldBlockerSVG,
-  getAnomalySVG,
-  getGameAvatarSVG
+  getAnomalySVG
 } from '../assets/pieces.js';
+import { icon, getGameAvatarSVG } from '../assets/marks.js';
 import { sound } from './sound.js';
 
 // ==================== PERSISTENT PREFS ====================
@@ -149,6 +149,8 @@ function cancelTurn() {
 }
 
 function init() {
+  for (const node of document.querySelectorAll('[data-icon]')) node.innerHTML = icon(node.dataset.icon);
+  document.querySelector('.pawn').innerHTML = getPieceSVG('p', 'w');
   applyTheme();
   updateSoundButton();
   buildBoardSquares();
@@ -160,11 +162,12 @@ function applyTheme() {
   const theme = THEMES[app.themeIdx];
   document.documentElement.setAttribute('data-theme', theme);
   localStorage.setItem('checkmatepad_theme', theme);
-  el.btnTheme.title = `Theme: ${THEME_NAMES[theme]}`;
+  el.btnTheme.title = `Board theme: ${THEME_NAMES[theme]}`;
+  el.btnTheme.setAttribute('aria-label', el.btnTheme.title + '. Change theme');
 }
 
 function updateSoundButton() {
-  el.btnSound.textContent = sound.enabled ? '🔊' : '🔇';
+  el.btnSound.innerHTML = icon(sound.enabled ? 'sound' : 'mute');
   el.btnSound.setAttribute('aria-label', sound.enabled ? 'Sound On' : 'Sound Off');
 }
 
@@ -211,7 +214,7 @@ function bindGlobalEvents() {
     for (const btn of el.categoryTabs.querySelectorAll('.cat-tab')) {
       const active = btn.dataset.cat === app.activeCat;
       btn.classList.toggle('active', active);
-      btn.setAttribute('aria-selected', String(active));
+      btn.setAttribute('aria-pressed', String(active));
     }
     renderCatalog();
   });
@@ -275,6 +278,8 @@ function openHomeView() {
 function openPlayView(game) {
   el.homeView.hidden = true;
   el.playView.hidden = false;
+  window.scrollTo(0, 0);
+  el.playView.style.setProperty('--variant', game.accent);
   el.btnHomeNav.hidden = false;
   el.topbarBadge.hidden = true;
   document.body.classList.toggle('horror-mode', game.category === 'horror');
@@ -306,37 +311,26 @@ function renderCatalog() {
     if (list.length === 0) continue;
     totalShown += list.length;
 
-    html += `<section class="catalog-section">
-      <div class="section-head">
-        <h2><span>${cat.icon}</span> ${cat.label}</h2>
-        <p>${cat.description}</p>
-      </div>
-      <div class="games-grid">`;
-
-    for (const g of list) {
-      const won = !!app.beaten[g.id];
-      html += `<a class="game-card" href="#/play/${g.id}">
-        <div class="game-card-top">
-          <div class="game-card-avatar">${getGameAvatarSVG(g)}</div>
-          <div class="game-card-titles">
-            <div class="game-card-title">${escapeHtml(g.cardTitle)}</div>
-            <div class="game-card-badges">
-              <span class="mini-badge">${escapeHtml(g.badge)}</span>
-              ${won ? '<span class="mini-badge beaten">✓ Beaten</span>' : ''}
-            </div>
-          </div>
+    for (const game of list) {
+      const won = app.beaten[game.id];
+      html += `<a class="game-card" href="#/play/${game.id}" style="--variant:${game.accent}">
+        ${getGameAvatarSVG(game)}
+        <div class="card-copy">
+          <div class="card-meta">${cat.label}${won ? '<span class="beaten">Won</span>' : ''}</div>
+          <h3 class="game-card-title" title="${escapeHtml(game.cardTitle)}">${escapeHtml(game.name)}</h3>
+          <p>${escapeHtml(game.shortDesc)}</p>
+          <span class="mini-badge">${escapeHtml(game.badge)}</span>
         </div>
-        <p class="game-card-desc">${escapeHtml(g.shortDesc)}</p>
+        ${icon('arrow')}
       </a>`;
     }
-
-    html += `</div></section>`;
   }
 
+  document.getElementById('result-count').textContent = totalShown;
   if (totalShown === 0) {
-    html = `<div class="panel-card" style="text-align:center; padding: 40px 20px;">
+    html = `<div class="empty-results">
       <h3>No matching games found</h3>
-      <p style="color: var(--text-muted)">Try clearing your search or selecting "All".</p>
+      <p>Try clearing your search or selecting "All".</p>
     </div>`;
   }
 
@@ -368,8 +362,8 @@ function startGame(game, options = {}) {
 
   // Populate static mode metadata
   const cat = CATEGORIES.find(c => c.id === game.category);
-  el.modeCategoryBadge.textContent = cat ? `${cat.icon} ${cat.label}` : game.category;
-  el.modeTitle.textContent = app.level ? 'Tony · ' + app.level : game.cardTitle;
+  el.modeCategoryBadge.textContent = cat?.label || game.category;
+  el.modeTitle.textContent = app.level ? 'Tony · ' + app.level : game.name;
   el.modeDesc.textContent = app.level
     ? 'You play White · ' + (ms ? ms / 60000 + ' minutes per side' : 'Untimed')
     : game.rules;
@@ -432,7 +426,7 @@ function undoMove() {
   app.movesLog = snap.movesLog;
   app.selectedSq = null;
   app.legalForSelected = [];
-  showEventBanner('↶ Rewound to your previous turn.');
+  showEventBanner('Rewound to your previous turn.');
   renderAll();
 }
 
@@ -629,7 +623,7 @@ function handleSquareTap(sq) {
   const p = app.state.board[sq];
   if (p && p.color === 'w') {
     if (app.state.effects[sq]?.paralyzed > 0) {
-      showEventBanner(`👁️ That piece is PARALYZED for ${app.state.effects[sq].paralyzed} more turn(s)!`);
+      showEventBanner(`That piece is PARALYZED for ${app.state.effects[sq].paralyzed} more turn(s)!`);
       sound.horror();
       return;
     }
@@ -657,11 +651,11 @@ function handleToolTap(sq, tool = app.ctx.activeTool) {
     if (tool === 'portal-blue') {
       if (app.state.portals.orange === sq) app.state.portals.orange = null;
       app.state.portals.blue = sq;
-      showEventBanner(`🔵 Placed Blue Portal on ${sqToAlg(sq)}.`);
+      showEventBanner(`Placed Blue Portal on ${sqToAlg(sq)}.`);
     } else {
       if (app.state.portals.blue === sq) app.state.portals.blue = null;
       app.state.portals.orange = sq;
-      showEventBanner(`🟠 Placed Orange Portal on ${sqToAlg(sq)}.`);
+      showEventBanner(`Placed Orange Portal on ${sqToAlg(sq)}.`);
     }
     sound.portal();
     if (app.state.portals.blue !== null && app.state.portals.orange !== null) {
@@ -721,7 +715,7 @@ function handleToolTap(sq, tool = app.ctx.activeTool) {
       app.state.anomalies = app.state.anomalies.filter(a => a.kind !== 'waldo');
       app.ctx.activeTool = 'move';
       sound.midas();
-      showEventBanner(`🔍 Spotted Waldo on ${sqToAlg(sq)}! Banished from the board!`);
+      showEventBanner(`Spotted Waldo on ${sqToAlg(sq)}! Banished from the board!`);
       renderAll();
     } else {
       showEventBanner(`Not Waldo on ${sqToAlg(sq)} — look closely for his red-and-white stripes!`);
@@ -798,11 +792,11 @@ function unleashSelectedTrojan() {
     return;
   }
   app.state = res.state;
-  app.movesLog.push({ w: `🐴@${sqToAlg(app.selectedSq)}+${res.spawned.length}P` });
+  app.movesLog.push({ w: `T@${sqToAlg(app.selectedSq)}+${res.spawned.length}P` });
   app.selectedSq = null;
   app.legalForSelected = [];
   sound.catapult();
-  showEventBanner(`🐴 Unleashed Trojan Horse! ${res.spawned.length} White pawns burst onto the board!`);
+  showEventBanner(`Unleashed Trojan Horse! ${res.spawned.length} White pawns burst onto the board!`);
   renderAll();
   triggerBotTurn();
 }
@@ -844,7 +838,7 @@ async function executeWhiteMove(move, dropped = false) {
       app.state.turn = 'w'; // keep turn briefly so player can place pawn
       app.ctx.mustPlacePawn = true;
       app.ctx.activeTool = 'spawn-pawn';
-      showEventBanner('♟️ Now tap any highlighted square (ranks 2–6) to summon your bonus pawn!');
+      showEventBanner('Now tap any highlighted square (ranks 2–6) to summon your bonus pawn!');
       renderAll();
       return;
     }
@@ -971,7 +965,7 @@ function finishGame(status) {
     sound.lose();
   }
 
-  const title = status.winner === 'w' ? '🏆 Victory!' : status.winner === 'b' ? '💀 Defeat' : '🤝 Draw';
+  const title = status.winner === 'w' ? 'Victory!' : status.winner === 'b' ? 'Defeat' : 'Draw';
   showModal(`
     <h3>${title}</h3>
     <p>${escapeHtml(status.reason)}</p>
@@ -1003,9 +997,9 @@ function flashSniperBeam(fromSq, toSq) {
   const a = sqCenterSvg(fromSq);
   const b = sqCenterSvg(toSq);
   el.boardFxLayer.innerHTML = `
-    <line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#10b981" stroke-width="10" stroke-linecap="round" opacity="0.9"/>
-    <circle cx="${b.x}" cy="${b.y}" r="36" fill="none" stroke="#34d399" stroke-width="6"/>
-    <circle cx="${b.x}" cy="${b.y}" r="14" fill="#ef4444"/>
+    <line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="var(--deep)" stroke-width="10" stroke-linecap="round" opacity="0.9"/>
+    <circle cx="${b.x}" cy="${b.y}" r="36" fill="none" stroke="var(--tint)" stroke-width="6"/>
+    <circle cx="${b.x}" cy="${b.y}" r="14" fill="var(--alert)"/>
   `;
   setTimeout(clearFxLayer, 420);
 }
@@ -1016,15 +1010,15 @@ function renderCatapultPreview(fromSq, targetSq, clientX, clientY) {
   const pullX = Math.max(0, Math.min(800, ((clientX - rect.left) / rect.width) * 800));
   const pullY = Math.max(0, Math.min(800, ((clientY - rect.top) / rect.height) * 800));
 
-  let svg = `<line x1="${a.x}" y1="${a.y}" x2="${pullX}" y2="${pullY}" stroke="#facc15" stroke-width="8" stroke-dasharray="12 10" stroke-linecap="round"/>`;
-  svg += `<circle cx="${pullX}" cy="${pullY}" r="14" fill="#f97316" opacity="0.85"/>`;
+  let svg = `<line x1="${a.x}" y1="${a.y}" x2="${pullX}" y2="${pullY}" stroke="var(--porcelain)" stroke-width="8" stroke-dasharray="12 10" stroke-linecap="round"/>`;
+  svg += `<circle cx="${pullX}" cy="${pullY}" r="14" fill="var(--variant)" opacity="0.85"/>`;
 
   if (targetSq !== null && targetSq !== fromSq) {
     const b = sqCenterSvg(targetSq);
     const midX = (a.x + b.x) / 2;
     const midY = (a.y + b.y) / 2 - 48;
-    svg += `<path d="M ${a.x} ${a.y} Q ${midX} ${midY} ${b.x} ${b.y}" fill="none" stroke="#fb923c" stroke-width="9" stroke-linecap="round"/>`;
-    svg += `<circle cx="${b.x}" cy="${b.y}" r="32" fill="rgba(249,115,22,0.28)" stroke="#f97316" stroke-width="6"/>`;
+    svg += `<path d="M ${a.x} ${a.y} Q ${midX} ${midY} ${b.x} ${b.y}" fill="none" stroke="var(--secondary)" stroke-width="9" stroke-linecap="round"/>`;
+    svg += `<circle cx="${b.x}" cy="${b.y}" r="32" fill="var(--variant)" fill-opacity=".28" stroke="var(--variant)" stroke-width="6"/>`;
   }
   el.boardFxLayer.innerHTML = svg;
 }
@@ -1033,6 +1027,7 @@ function renderCatapultPreview(fromSq, targetSq, clientX, clientY) {
 function showModal(html) {
   onBoardPointerCancel();
   el.boardModalCard.innerHTML = html;
+  el.boardModalCard.setAttribute('aria-label', el.boardModalCard.querySelector('h3').textContent);
   el.boardModal.hidden = false;
   el.boardGrid.inert = true;
   el.boardModalCard.querySelector('button')?.focus({ preventScroll: true });
@@ -1066,7 +1061,7 @@ function showPromotionModal(matches) {
   ).join('');
   showModal(`
     <h3>Promote Pawn</h3>
-    <p>Choose your piece:</p>
+    <p>Choose your piece.</p>
     <div class="promo-grid">${buttons}</div>
   `);
   for (const btn of el.boardModalCard.querySelectorAll('.promo-btn')) {
@@ -1139,16 +1134,16 @@ function renderActionDock() {
   const id = app.game?.id;
   const tool = app.ctx?.activeTool || 'move';
   let buttons = [];
-  let label = 'iPad Touch Controls';
+  let label = 'Game controls';
 
   if (id === 'portal-chess') {
     label = 'Portals · Left-click blue · Right-click orange';
     buttons = [
-      { label: '♟ Move', active: tool === 'move', onClick: () => setTool('move') },
-      { label: '🔵 Blue Portal', cls: 'blue', active: tool === 'portal-blue', onClick: () => setTool('portal-blue') },
-      { label: '🟠 Orange Portal', cls: 'orange', active: tool === 'portal-orange', onClick: () => setTool('portal-orange') },
+      { label: 'Move', active: tool === 'move', onClick: () => setTool('move') },
+      { label: 'Blue Portal', cls: 'blue', active: tool === 'portal-blue', onClick: () => setTool('portal-blue') },
+      { label: 'Orange Portal', cls: 'orange', active: tool === 'portal-orange', onClick: () => setTool('portal-orange') },
       {
-        label: '✕ Clear',
+        label: 'Clear',
         onClick: () => {
           app.state.portals = { blue: null, orange: null };
           if (app.selectedSq !== null) selectSquare(app.selectedSq);
@@ -1177,17 +1172,17 @@ function renderActionDock() {
     label = 'Infinite Pawn Mode';
     buttons = [
       {
-        label: app.ctx.infiniteMode === 'and' ? 'Mode: Move + Pawn ✓' : 'Switch to: Move + Pawn',
+        label: app.ctx.infiniteMode === 'and' ? 'Mode: Move + Pawn' : 'Switch to: Move + Pawn',
         active: app.ctx.infiniteMode === 'and',
         onClick: () => startGame(app.game, { infiniteMode: 'and' })
       },
       {
-        label: app.ctx.infiniteMode === 'or' ? 'Mode: Move OR Pawn ✓' : 'Switch to: Move OR Pawn',
+        label: app.ctx.infiniteMode === 'or' ? 'Mode: Move OR Pawn' : 'Switch to: Move OR Pawn',
         active: app.ctx.infiniteMode === 'or',
         onClick: () => startGame(app.game, { infiniteMode: 'or' })
       },
       {
-        label: '♟️ Place Pawn',
+        label: 'Place Pawn',
         cls: 'green',
         active: tool === 'spawn-pawn',
         disabled: app.ctx.infiniteMode === 'and' && !app.ctx.mustPlacePawn,
@@ -1199,7 +1194,7 @@ function renderActionDock() {
     label = `Midas Touch Powerup (${count} Target${count === 1 ? '' : 's'})`;
     buttons = [
       {
-        label: tool === 'midas' ? '✨ Tap Gold Target… (Cancel)' : `✨ Turn to Gold (${count})`,
+        label: tool === 'midas' ? 'Tap Gold Target… (Cancel)' : `Turn to Gold (${count})`,
         cls: 'gold',
         active: tool === 'midas',
         disabled: count === 0 && tool !== 'midas',
@@ -1211,7 +1206,7 @@ function renderActionDock() {
     label = `Sniper Bishops (${count} In Crosshairs)`;
     buttons = [
       {
-        label: tool === 'sniper' ? '🎯 Tap Target to Snipe… (Cancel)' : `🎯 Sniper Shot (${count})`,
+        label: tool === 'sniper' ? 'Tap Target to Snipe… (Cancel)' : `Sniper Shot (${count})`,
         cls: 'green',
         active: tool === 'sniper',
         disabled: count === 0 && tool !== 'sniper',
@@ -1222,7 +1217,7 @@ function renderActionDock() {
     label = 'Pawn Catapult Slingshot';
     buttons = [
       {
-        label: tool === 'catapult' ? '🏹 Drag Backward on a Pawn… (Cancel)' : '🏹 Launch Pawn',
+        label: tool === 'catapult' ? 'Drag Backward on a Pawn… (Cancel)' : 'Launch Pawn',
         cls: 'orange',
         active: tool === 'catapult',
         onClick: () => setTool(tool === 'catapult' ? 'move' : 'catapult')
@@ -1233,7 +1228,7 @@ function renderActionDock() {
     label = 'Trojan Horse Ambush';
     buttons = [
       {
-        label: selIsTrojan ? '🐴 Unleash Pawns Now!' : 'Select a Trojan Horse to Unleash',
+        label: selIsTrojan ? 'Unleash Pawns Now!' : 'Select a Trojan Horse to Unleash',
         cls: 'orange',
         active: selIsTrojan,
         disabled: !selIsTrojan,
@@ -1244,7 +1239,7 @@ function renderActionDock() {
     label = 'Spot Waldo Before He Reaches You';
     buttons = [
       {
-        label: tool === 'spot-waldo' ? '🔍 Tap Waldo on Board… (Cancel)' : '🔍 Spot Waldo',
+        label: tool === 'spot-waldo' ? 'Tap Waldo on Board… (Cancel)' : 'Spot Waldo',
         cls: 'orange',
         active: tool === 'spot-waldo',
         onClick: () => setTool(tool === 'spot-waldo' ? 'move' : 'spot-waldo')
@@ -1256,17 +1251,17 @@ function renderActionDock() {
     buttons = [
       {
         label: app.ctx.containActiveTurns > 0
-          ? `🛡️ Pulse Active (${app.ctx.containActiveTurns}t)`
-          : ready ? '🛡️ Contain Pulse (Freeze Anomalies)' : `🛡️ Recharging (${app.ctx.containCooldown}t)`,
+          ? `Pulse Active (${app.ctx.containActiveTurns}t)`
+          : ready ? 'Contain Pulse (Freeze Anomalies)' : `Recharging (${app.ctx.containCooldown}t)`,
         cls: 'blue',
         active: app.ctx.containActiveTurns > 0,
         disabled: !ready,
         onClick: () => {
           app.ctx.containActiveTurns = 2;
           app.ctx.containCooldown = 5;
-          app.ctx.telemetry = '🛡️ Containment Pulse activated! Anomalies suppressed for 2 turns.';
+          app.ctx.telemetry = 'Containment Pulse activated! Anomalies suppressed for 2 turns.';
           sound.portal();
-          showEventBanner('🛡️ Site-19 Containment Pulse suppressed all anomalies for 2 turns!');
+          showEventBanner('Site-19 Containment Pulse suppressed all anomalies for 2 turns!');
           renderAll();
         }
       }
@@ -1286,6 +1281,7 @@ function renderActionDock() {
     btn.type = 'button';
     btn.className = `dock-btn ${b.cls || ''} ${b.active ? 'active' : ''}`;
     btn.textContent = b.label;
+    if (b.active) btn.insertAdjacentHTML('afterbegin', icon('tick'));
     btn.disabled = !!b.disabled;
     btn.onclick = b.onClick;
     el.dockButtons.appendChild(btn);
@@ -1386,9 +1382,9 @@ function renderBoard() {
 
     // Status badges (Paralyzed / Cured)
     if (fx?.paralyzed > 0) {
-      inner += `<span class="status-badge paralyzed">🔒${fx.paralyzed}</span>`;
+      inner += `<span class="status-badge paralyzed">${icon('lock')}${fx.paralyzed}</span>`;
     } else if (fx?.cured) {
-      inner += `<span class="status-badge cured">☠</span>`;
+      inner += `<span class="status-badge cured" aria-label="Cured">C</span>`;
     }
 
     if (node.rendered === inner && node.fogged === !!fogged) continue;

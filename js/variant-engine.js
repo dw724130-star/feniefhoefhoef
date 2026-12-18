@@ -154,7 +154,7 @@ export function createVariantSession(game, options = {}) {
   } else if (game.id === 'scp-2521') {
     ctx.telemetry = 'Avoid loud checks & undefended pieces — ████████ listens';
   } else if (game.id === 'zebrafish') {
-    ctx.telemetry = 'Next ZebraFish target: Light squares ⬜';
+    ctx.telemetry = 'Next ZebraFish target: Light squares';
   } else if (game.id === 'panicfish') {
     ctx.telemetry = 'PanicFish ELO: 3600 (Checks delivered: 0)';
   } else if (game.id === 'tiredfish') {
@@ -172,11 +172,11 @@ export function createVariantSession(game, options = {}) {
   } else if (game.id === 'portal-chess') {
     ctx.telemetry = 'Place both portals to link them';
   } else if (game.id === 'midas-touch') {
-    ctx.telemetry = 'Tap ✨ Midas Touch to turn any attacked Black piece to Gold (free!)';
+    ctx.telemetry = 'Tap Midas Touch to turn any attacked Black piece to Gold (free!)';
   } else if (game.id === 'sniper-bishops') {
-    ctx.telemetry = 'Tap 🎯 Sniper Shot to eliminate any diagonally attacked piece';
+    ctx.telemetry = 'Tap Sniper Shot to eliminate any diagonally attacked piece';
   } else if (game.id === 'catapult-chess') {
-    ctx.telemetry = 'Tap 🏹 Launch Pawn, then drag backward from any White pawn!';
+    ctx.telemetry = 'Tap Launch Pawn, then drag backward from any White pawn!';
   }
 
   return { state, ctx };
@@ -231,7 +231,7 @@ export function applyMidasTouch(state, sq) {
   ns.blocked[sq] = { kind: 'gold', origType: p.type, origColor: 'b' };
   return {
     state: ns,
-    event: `✨ Turned Black’s ${p.type.toUpperCase()} on ${sqToAlg(sq)} into an immovable Gold Blocker!`
+    event: `Turned Black’s ${p.type.toUpperCase()} on ${sqToAlg(sq)} into an immovable Gold Blocker!`
   };
 }
 
@@ -255,8 +255,8 @@ export function applySniperShot(state, targetSq) {
     state: ns,
     bishopSq,
     targetSq,
-    san: `B${sqToAlg(bishopSq)}🎯x${sqToAlg(targetSq)}`,
-    event: `🎯 Sniper Bishop on ${sqToAlg(bishopSq)} eliminated ${victim.type.toUpperCase()} on ${sqToAlg(targetSq)}!`
+    san: `B${sqToAlg(bishopSq)}~x${sqToAlg(targetSq)}`,
+    event: `Sniper Bishop on ${sqToAlg(bishopSq)} eliminated ${victim.type.toUpperCase()} on ${sqToAlg(targetSq)}!`
   };
 }
 
@@ -308,10 +308,10 @@ export function applyCatapultLaunch(state, pawnSq, targetSq) {
 
   return {
     state: ns,
-    san: `🏹${sqToAlg(pawnSq)}→${sqToAlg(targetSq)}${targetRow === 0 ? '=Q' : ''}`,
+    san: `L${sqToAlg(pawnSq)}→${sqToAlg(targetSq)}${targetRow === 0 ? '=Q' : ''}`,
     event: occ
-      ? `🏹 Pawn launched from ${sqToAlg(pawnSq)} and CRUSHED ${occ.type.toUpperCase()} on ${sqToAlg(targetSq)}!`
-      : `🏹 Pawn launched from ${sqToAlg(pawnSq)} to ${sqToAlg(targetSq)}!`
+      ? `Pawn launched from ${sqToAlg(pawnSq)} and CRUSHED ${occ.type.toUpperCase()} on ${sqToAlg(targetSq)}!`
+      : `Pawn launched from ${sqToAlg(pawnSq)} to ${sqToAlg(targetSq)}!`
   };
 }
 
@@ -355,7 +355,7 @@ export function applyInfinitePawnSpawn(state, sq, endsTurn) {
   return {
     state: ns,
     san: `+P@${sqToAlg(sq)}`,
-    event: `♟️ Summoned a White pawn on ${sqToAlg(sq)}!`
+    event: `Summoned a White pawn on ${sqToAlg(sq)}!`
   };
 }
 
@@ -386,9 +386,9 @@ export function onAfterWhiteMove(state, ctx, move, evalInfo = null) {
     if (!evalInfo.isBest) {
       ctx.elo = Math.min(3600, ctx.elo + 200);
       ctx.eloDisplay = String(ctx.elo);
-      events.push(`📈 Not the #1 move (#${evalInfo.rank}) — Tony gains +200 ELO → ${ctx.elo}!`);
+      events.push(`Not the #1 move (#${evalInfo.rank}) — Tony gains +200 ELO → ${ctx.elo}!`);
     } else {
-      events.push(`✅ Best move! Tony stays at ${ctx.elo} ELO.`);
+      events.push(`Best move! Tony stays at ${ctx.elo} ELO.`);
     }
     ctx.telemetry = `Tony ELO: ${ctx.elo} (+200 when you miss #1 best move)`;
   }
@@ -398,7 +398,7 @@ export function onAfterWhiteMove(state, ctx, move, evalInfo = null) {
       ctx.checksGiven++;
       ctx.elo = Math.max(100, ctx.elo - 300);
       ctx.eloDisplay = String(ctx.elo);
-      events.push(`😱 Check! PanicFish panics and drops -300 ELO → ${ctx.elo}!`);
+      events.push(`Check! PanicFish panics and drops -300 ELO → ${ctx.elo}!`);
     }
     ctx.telemetry = `PanicFish ELO: ${ctx.elo} (Checks given: ${ctx.checksGiven})`;
   }
@@ -407,7 +407,7 @@ export function onAfterWhiteMove(state, ctx, move, evalInfo = null) {
     const elapsedSec = Math.min(5, (Date.now() - ctx.turnStartTime) / 1000);
     ctx.elo = Math.round(200 + (elapsedSec / 5) * 3400);
     ctx.eloDisplay = String(ctx.elo);
-    events.push(`⏱️ Took ${elapsedSec.toFixed(1)}s → ClockFish locked at ${ctx.elo} ELO!`);
+    events.push(`Took ${elapsedSec.toFixed(1)}s → ClockFish locked at ${ctx.elo} ELO!`);
     ctx.telemetry = `Last turn: ${elapsedSec.toFixed(1)}s → ClockFish played at ${ctx.elo} ELO`;
   }
 
@@ -416,7 +416,7 @@ export function onAfterWhiteMove(state, ctx, move, evalInfo = null) {
     if (ctx.containCooldown > 0) ctx.containCooldown--;
     if (ctx.containActiveTurns > 0) {
       ctx.containActiveTurns--;
-      ctx.telemetry = `🛡️ Containment Pulse active (${ctx.containActiveTurns} turns left)`;
+      ctx.telemetry = `Containment Pulse active (${ctx.containActiveTurns} turns left)`;
       return { state: ns, events };
     }
   }
@@ -447,9 +447,9 @@ export function onAfterWhiteMove(state, ctx, move, evalInfo = null) {
           ns.captured.b.push(victim.type);
           ns.board[victimSq] = null;
           a096.sq = victimSq;
-          events.push(`🚨 YOU LOOKED AT SCP-096! It charged to ${sqToAlg(victimSq)} and obliterated your ${victim.type.toUpperCase()}!`);
+          events.push(`YOU LOOKED AT SCP-096! It charged to ${sqToAlg(victimSq)} and obliterated your ${victim.type.toUpperCase()}!`);
         } else {
-          events.push(`🚨 SCP-096 SCREAMS! Don’t attack ${sqToAlg(a096.sq)}!`);
+          events.push(`SCP-096 SCREAMS! Don’t attack ${sqToAlg(a096.sq)}!`);
         }
       } else {
         a096.state = 'docile';
@@ -473,7 +473,7 @@ export function onAfterWhiteMove(state, ctx, move, evalInfo = null) {
       const [mr, mc] = sqToRowCol(move.to);
       if ((mr === br || mc === bc) && ns.board[move.to]?.type !== 'k') {
         ns.effects[move.to] = { ...(ns.effects[move.to] || {}), paralyzed: 2 };
-        events.push(`👁️ You looked at The Boiled One! Your piece on ${sqToAlg(move.to)} is PARALYZED for 2 turns!`);
+        events.push(`You looked at The Boiled One! Your piece on ${sqToAlg(move.to)} is PARALYZED for 2 turns!`);
       }
       // Shift Boiled One occasionally
       if (ctx.turnCounter % 3 === 0) {
@@ -498,7 +498,7 @@ export function onAfterWhiteMove(state, ctx, move, evalInfo = null) {
       if (nearby.length > 0) {
         const target = randChoice(nearby);
         ns.effects[target] = { ...(ns.effects[target] || {}), paralyzed: 1 };
-        events.push(`💤 SCP-966 drained stamina from your piece on ${sqToAlg(target)} (frozen 1 turn)!`);
+        events.push(`SCP-966 drained stamina from your piece on ${sqToAlg(target)} (frozen 1 turn)!`);
       }
       ctx.telemetry = `SCP-966 thermal trace flickered near ${sqToAlg(s966.sq)}…`;
     }
@@ -514,7 +514,7 @@ export function onAfterWhiteMove(state, ctx, move, evalInfo = null) {
         if (Math.random() < 0.5) {
           ns.captured.b.push(victim.type);
           ns.board[ctx.maloWarningSq] = null;
-          events.push(`🐺 Mal0 caught up to your stationary ${victim.type.toUpperCase()} on ${sqToAlg(ctx.maloWarningSq)}!`);
+          events.push(`Mal0 caught up to your stationary ${victim.type.toUpperCase()} on ${sqToAlg(ctx.maloWarningSq)}!`);
         }
       }
       const [mr, mc] = sqToRowCol(move.to);
@@ -542,9 +542,9 @@ export function onAfterWhiteMove(state, ctx, move, evalInfo = null) {
         const lost = ns.board[pick];
         ns.captured.b.push(lost.type);
         ns.board[pick] = null;
-        events.push(`⬛ ████████ manifested and abducted your undefended ${lost.type.toUpperCase()} on ${sqToAlg(pick)}!`);
+        events.push(`████████ manifested and abducted your undefended ${lost.type.toUpperCase()} on ${sqToAlg(pick)}!`);
       } else {
-        events.push(`⬛ ████████ ██████ — your move was redacted!`);
+        events.push(`████████ ██████ — your move was redacted!`);
       }
     }
     ctx.telemetry = '████████ watches for checks & undefended pieces';
@@ -565,7 +565,7 @@ export function onAfterBlackMove(state, ctx, blackMove, aiResult = null) {
     const burst = deployTrojanPawns(ns, blackMove.to, false);
     ns = burst.state;
     if (burst.spawned.length > 0) {
-      events.push(`🐴 TROJAN AMBUSH! ${burst.spawned.length} hidden pawns burst out around ${sqToAlg(blackMove.to)}!`);
+      events.push(`TROJAN AMBUSH! ${burst.spawned.length} hidden pawns burst out around ${sqToAlg(blackMove.to)}!`);
     }
   }
 
@@ -583,14 +583,14 @@ export function onAfterBlackMove(state, ctx, blackMove, aiResult = null) {
       ctx.elo = ctx.isStockfishMode ? 3600 : 250;
       ctx.eloDisplay = String(ctx.elo);
       ctx.opponentName = ctx.isStockfishMode ? 'Stockfish' : 'Tony';
-      events.push(`🔄 Capture! Bot switched to ${ctx.opponentName} (${ctx.elo} ELO)!`);
+      events.push(`Capture! Bot switched to ${ctx.opponentName} (${ctx.elo} ELO)!`);
     }
     ctx.telemetry = `Active Persona: ${ctx.opponentName} (${ctx.elo}) — flips on capture`;
   }
 
   if (ctx.gameId === 'zebrafish') {
     ctx.zebraNext = ctx.zebraNext === 'light' ? 'dark' : 'light';
-    ctx.telemetry = `Next ZebraFish target: ${ctx.zebraNext === 'light' ? 'Light squares ⬜' : 'Dark squares ⬛'}`;
+    ctx.telemetry = `Next ZebraFish target: ${ctx.zebraNext === 'light' ? 'Light squares' : 'Dark squares'}`;
   }
 
   if (ctx.gameId === 'clockfish') {
@@ -598,7 +598,7 @@ export function onAfterBlackMove(state, ctx, blackMove, aiResult = null) {
   }
 
   if (aiResult?.blundered) {
-    events.push(`💥 BlunderFish rolled its 5% BLUNDER!`);
+    events.push(`BlunderFish rolled its 5% BLUNDER!`);
   }
 
   // Skip Horror triggers if Containment Breach pulse is active
@@ -620,7 +620,7 @@ export function onAfterBlackMove(state, ctx, blackMove, aiResult = null) {
           ns.board[escape] = victim;
           ns.board[loc.sq] = null;
           ns.blocked[loc.sq] = { kind: 'void' };
-          events.push(`🦗 The Locust devoured ${sqToAlg(loc.sq)}! Your King barely escaped to ${sqToAlg(escape)}!`);
+          events.push(`The Locust devoured ${sqToAlg(loc.sq)}! Your King barely escaped to ${sqToAlg(escape)}!`);
         }
       } else {
         if (victim) {
@@ -628,7 +628,7 @@ export function onAfterBlackMove(state, ctx, blackMove, aiResult = null) {
           ns.board[loc.sq] = null;
         }
         ns.blocked[loc.sq] = { kind: 'void' };
-        events.push(`🦗 The Locust devoured ${sqToAlg(loc.sq)}${victim ? ` and the ${victim.type.toUpperCase()} on it` : ''} — square destroyed!`);
+        events.push(`The Locust devoured ${sqToAlg(loc.sq)}${victim ? ` and the ${victim.type.toUpperCase()} on it` : ''} — square destroyed!`);
       }
     }
     ns.anomalies = ns.anomalies.filter(a => a.kind !== 'locust');
@@ -645,7 +645,7 @@ export function onAfterBlackMove(state, ctx, blackMove, aiResult = null) {
       if (candidates.length > 0) {
         const pick = randChoice(candidates);
         ns.anomalies.push({ id: 'locust-' + ctx.turnCounter, kind: 'locust', sq: pick, blocking: false, label: 'Locust' });
-        events.push(`🦗 A Locust landed on ${sqToAlg(pick)}! Move off before next turn!`);
+        events.push(`A Locust landed on ${sqToAlg(pick)}! Move off before next turn!`);
       }
     }
     if (ctx.gameId === 'locust') {
@@ -687,7 +687,7 @@ export function onAfterBlackMove(state, ctx, blackMove, aiResult = null) {
         const p = ns.board[s];
         if (p && p.color === 'w' && p.type !== 'k' && !ns.effects[s]?.cured) {
           ns.effects[s] = { ...(ns.effects[s] || {}), cured: true };
-          events.push(`🩺 SCP-049 "CURED" your ${p.type.toUpperCase()} on ${sqToAlg(s)}! It can now only move 1 square until it captures.`);
+          events.push(`SCP-049 "CURED" your ${p.type.toUpperCase()} on ${sqToAlg(s)}! It can now only move 1 square until it captures.`);
           break;
         }
       }
@@ -714,7 +714,7 @@ export function onAfterBlackMove(state, ctx, blackMove, aiResult = null) {
         const nextType = randChoice(pool);
         ns.board[sq] = { type: nextType, color: orig.color };
         if (deer) deer.sq = sq;
-        events.push(`🦌 SCP-2845 warped reality! ${orig.color === 'w' ? 'White' : 'Black'} ${orig.type.toUpperCase()} on ${sqToAlg(sq)} transmuted into a ${nextType.toUpperCase()}!`);
+        events.push(`SCP-2845 warped reality! ${orig.color === 'w' ? 'White' : 'Black'} ${orig.type.toUpperCase()} on ${sqToAlg(sq)} transmuted into a ${nextType.toUpperCase()}!`);
       }
       ctx.telemetry = 'Reality warped! Next transmutation in 3 turns';
     } else {
@@ -730,7 +730,7 @@ export function onAfterBlackMove(state, ctx, blackMove, aiResult = null) {
       if (empties.length > 0) {
         waldo = { id: 'waldo', kind: 'waldo', sq: randChoice(empties), blocking: false, label: 'Waldo' };
         ns.anomalies.push(waldo);
-        events.push('🔍 Waldo slipped back onto the board...');
+        events.push('Waldo slipped back onto the board...');
       }
     } else {
       // Step 1 square closer to a White non-King piece
@@ -754,7 +754,7 @@ export function onAfterBlackMove(state, ctx, blackMove, aiResult = null) {
             const victim = ns.board[nextSq];
             ns.captured.b.push(victim.type);
             ns.board[nextSq] = null;
-            events.push(`🔴⚪ WALDO FOUND YOU on ${sqToAlg(nextSq)} and stole your ${victim.type.toUpperCase()}!`);
+            events.push(`WALDO FOUND YOU on ${sqToAlg(nextSq)} and stole your ${victim.type.toUpperCase()}!`);
             // Respawn Waldo elsewhere
             const empties = getEmptySquares(ns, 1, 3);
             if (empties.length > 0) waldo.sq = randChoice(empties);
@@ -762,7 +762,7 @@ export function onAfterBlackMove(state, ctx, blackMove, aiResult = null) {
         }
       }
     }
-    ctx.telemetry = 'Tap 🔍 Spot Waldo, then tap his striped tile to banish him!';
+    ctx.telemetry = 'Tap Spot Waldo, then tap his striped tile to banish him!';
   }
 
   // 5. SCP-4975 ("Crack"): 3 -> 2 -> 1 -> CRACK countdown on a White piece
@@ -777,9 +777,9 @@ export function onAfterBlackMove(state, ctx, blackMove, aiResult = null) {
         if (victim && victim.type !== 'k') {
           ns.captured[victim.color === 'w' ? 'b' : 'w'].push(victim.type);
           ns.board[tSq] = null;
-          events.push(`💀 CRACK! SCP-4975 shattered the ${victim.type.toUpperCase()} on ${sqToAlg(tSq)}!`);
+          events.push(`CRACK! SCP-4975 shattered the ${victim.type.toUpperCase()} on ${sqToAlg(tSq)}!`);
         } else {
-          events.push(`🦴 CRACK on ${sqToAlg(tSq)} — you escaped just in time!`);
+          events.push(`CRACK on ${sqToAlg(tSq)} — you escaped just in time!`);
         }
         ctx.crackTarget = null;
       } else {
@@ -791,7 +791,7 @@ export function onAfterBlackMove(state, ctx, blackMove, aiResult = null) {
           countdown: ctx.crackTarget.countdown,
           label: `CRACK ${ctx.crackTarget.countdown}`
         });
-        events.push(`🦴 Tick... ${sqToAlg(tSq)} cracks in ${ctx.crackTarget.countdown} turn${ctx.crackTarget.countdown === 1 ? '' : 's'}!`);
+        events.push(`Tick... ${sqToAlg(tSq)} cracks in ${ctx.crackTarget.countdown} turn${ctx.crackTarget.countdown === 1 ? '' : 's'}!`);
       }
     } else {
       // Pick a new White non-King piece to target
@@ -803,11 +803,11 @@ export function onAfterBlackMove(state, ctx, blackMove, aiResult = null) {
         const pick = randChoice(candidates);
         ctx.crackTarget = { sq: pick, countdown: 3 };
         ns.anomalies.push({ id: 'crack', kind: 'crack', sq: pick, blocking: false, countdown: 3, label: 'CRACK 3' });
-        events.push(`🦴 SCP-4975 clicks… ${sqToAlg(pick)} will CRACK in 3 turns!`);
+        events.push(`SCP-4975 clicks… ${sqToAlg(pick)} will CRACK in 3 turns!`);
       }
     }
     ctx.telemetry = ctx.crackTarget
-      ? `⚠️ ${sqToAlg(ctx.crackTarget.sq)} cracks in ${ctx.crackTarget.countdown}!`
+      ? `${sqToAlg(ctx.crackTarget.sq)} cracks in ${ctx.crackTarget.countdown}!`
       : 'Listening for the next crack…';
   }
 
@@ -844,7 +844,7 @@ export function onAfterBlackMove(state, ctx, blackMove, aiResult = null) {
           a4000.sq = swapSq;
           ctx.scp4000Mimic = swappedPiece.type;
           const names = { p: 'Pawn', n: 'Knight', b: 'Bishop', r: 'Rook', q: 'Queen' };
-          events.push(`🎭 SCP-4000 swapped with ${swappedPiece.type.toUpperCase()} (${sqToAlg(swapSq)} ↔ ${sqToAlg(oldAnomalySq)}) and copied ${names[swappedPiece.type] || 'Piece'} movement!`);
+          events.push(`SCP-4000 swapped with ${swappedPiece.type.toUpperCase()} (${sqToAlg(swapSq)} / ${sqToAlg(oldAnomalySq)}) and copied ${names[swappedPiece.type] || 'Piece'} movement!`);
         }
       }
       ctx.telemetry = `SCP-4000 on ${sqToAlg(a4000.sq)} · Mimicking: ${ctx.scp4000Mimic.toUpperCase()}`;

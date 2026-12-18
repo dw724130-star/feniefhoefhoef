@@ -1,134 +1,48 @@
-/**
- * CheckmatePad — Original Retina SVG Chess Pieces, Fairy Pieces & Anomaly Graphics
- * Zero external image dependencies — crystal sharp on every iPad display.
- */
-
-function piecePalette(color) {
-  if (color === 'w') {
-    return {
-      fill: '#fffdf4',
-      shade: '#e2dcd0',
-      stroke: '#1c1e26',
-      detail: '#2c3040'
-    };
-  }
-  return {
-    fill: '#202530',
-    shade: '#13161f',
-    stroke: '#0a0c12',
-    detail: '#cfd6e6'
-  };
-}
-
-const pieceCache = new Map();
+// Original 48-unit tournament set. Shared contours keep bases and stroke weights aligned.
+const cache = new Map();
+const shapes = {
+  p: ['M13 36C13 31 15 29 19 26Q13 20 19 16A6 6 0 1 1 29 16Q35 20 29 26C33 29 35 31 35 36Z', 'M19 26Q24 25 29 26'],
+  n: ['M11 36C12 31 20 29 22 21L15 24Q10 31 6 25L5 22 14 12 13 5 20 9C36 8 42 22 38 36Z',
+    'M24 13Q35 16 34 32M9 23l1-1M15 16l3-1-2 2zM22 21l1-3'],
+  b: ['M13 36Q19 33 17 29Q7 21 22 10A3.4 3.4 0 1 1 26 10Q41 21 31 29Q29 33 35 36Z',
+    'M29 14l-6 8M17 29Q24 27 31 29M18 32h12'],
+  r: ['M10 36L14 31V17L10 14V6H16V11H21V6H27V11H32V6H38V14L34 17V31L38 36Z',
+    'M14 17H34M14 31H34M15 20H33'],
+  q: ['M12 36Q15 31 11 23L6 14 16 22 15 10 21 21 24 7 27 21 33 10 32 22 42 14 37 23Q33 31 36 36Z',
+    'M12 26Q24 22 36 26M13 30Q24 27 35 30M14 33Q24 31 34 33',
+    [[6,12,2.3],[15,8,2.3],[24,5.5,2.4],[33,8,2.3],[42,12,2.3]]],
+  k: ['M12 36C15 29 4 25 7 18Q10 11 19 16Q19 11 24 10Q29 11 29 16Q38 11 41 18C44 25 33 29 36 36Z',
+    'M19 16Q23 19 24 26Q25 19 29 16M13 30Q24 25 35 30M13 33Q24 29 35 33', [], 'M24 3v8M20 6h8'],
+  d: ['M11 36Q19 31 21 23L12 26 5 22 13 14 12 6 19 10 27 5 26 13Q37 8 43 10L36 18 42 17 36 25 41 24 36 36Z',
+    'M25 15Q32 22 28 33M30 19l6-4M32 24l4-3M32 29l4-2M15 16l3-1-2 2zM10 21l1-1'],
+  t: ['M10 34L14 26 9 28 5 22 14 12 13 5 21 10 29 10 34 15 39 34Z',
+    'M15 16l3-1-2 2zM14 26l9-5M24 13l8 18M24 24v6M17 31h17M9 23l1-1']
+};
 
 export function getPieceSVG(type, color) {
   const key = color + type;
-  if (!pieceCache.has(key)) pieceCache.set(key, drawPiece(type, color));
-  return pieceCache.get(key);
-}
-
-function drawPiece(type, color) {
-  const c = piecePalette(color);
-  const sw = 1.95;
-
-  if (type === 'p') {
-    return `<svg viewBox="0 0 45 45" class="piece-svg" aria-hidden="true">
-      <circle cx="22.5" cy="12.5" r="5.2" fill="${c.fill}" stroke="${c.stroke}" stroke-width="${sw}"/>
-      <path d="M16.5 21.5c0-3 2.5-5 6-5s6 2 6 5c0 2-1.2 3.5-2.6 4.5 2.4 2 4.2 5.4 4.8 9.5H14.3c.6-4.1 2.4-7.5 4.8-9.5-1.4-1-2.6-2.5-2.6-4.5z" fill="${c.fill}" stroke="${c.stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <rect x="11.5" y="35.5" width="22" height="4.5" rx="2" fill="${c.fill}" stroke="${c.stroke}" stroke-width="${sw}"/>
-    </svg>`;
-  }
-
-  if (type === 'r') {
-    return `<svg viewBox="0 0 45 45" class="piece-svg" aria-hidden="true">
-      <path d="M11 9h5v4h4.5V9h4v4H29V9h5v8l-3 3v12l3 3.5V40H11v-4.5l3-3.5V20l-3-3V9z" fill="${c.fill}" stroke="${c.stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <line x1="14" y1="20" x2="31" y2="20" stroke="${c.detail}" stroke-width="1.6"/>
-      <line x1="14" y1="32" x2="31" y2="32" stroke="${c.detail}" stroke-width="1.6"/>
-      <line x1="11" y1="36" x2="34" y2="36" stroke="${c.detail}" stroke-width="1.5"/>
-    </svg>`;
-  }
-
-  if (type === 'n') {
-    return `<svg viewBox="0 0 45 45" class="piece-svg" aria-hidden="true">
-      <path d="M10 39v-4h25v4z M14 35c1-5 5-8 9-12l-3 1-6 4c-4 1-7-4-5-7l7-10-1-6 6 4C33 9 37 20 34 35z" fill="${c.fill}" stroke="${c.stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <circle cx="19.5" cy="17.2" r="1.4" fill="${c.detail}"/>
-      <path d="M25 13Q33 18 30 31" fill="none" stroke="${c.detail}" stroke-width="1.5" stroke-linecap="round"/>
-    </svg>`;
-  }
-
-  if (type === 'b') {
-    return `<svg viewBox="0 0 45 45" class="piece-svg" aria-hidden="true">
-      <circle cx="22.5" cy="8.5" r="2.7" fill="${c.fill}" stroke="${c.stroke}" stroke-width="${sw}"/>
-      <path d="M15 32Q9 22 22.5 11Q36 22 30 32Z" fill="${c.fill}" stroke="${c.stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <path d="M27 17l-5 7M16 28h13" stroke="${c.detail}" stroke-width="1.8" stroke-linecap="round"/>
-      <path d="M12 36.5c3.5-2.5 7-3.5 10.5-3.5s7 1 10.5 3.5l-1.8 3H13.8l-1.8-3z" fill="${c.fill}" stroke="${c.stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-    </svg>`;
-  }
-
-  if (type === 'q') {
-    return `<svg viewBox="0 0 45 45" class="piece-svg" aria-hidden="true">
-      <circle cx="8" cy="13" r="2.3" fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.8"/>
-      <circle cx="15" cy="9.5" r="2.3" fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.8"/>
-      <circle cx="22.5" cy="8" r="2.5" fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.8"/>
-      <circle cx="30" cy="9.5" r="2.3" fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.8"/>
-      <circle cx="37" cy="13" r="2.3" fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.8"/>
-      <path d="M11.5 33L8.5 15.5l6.5 9.5 1-13 6.5 11.5L29 12l1 13 6.5-9.5L33.5 33H11.5z" fill="${c.fill}" stroke="${c.stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <rect x="11" y="33" width="23" height="3.2" rx="1.2" fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.8"/>
-      <rect x="9.5" y="36.2" width="26" height="3.8" rx="1.6" fill="${c.fill}" stroke="${c.stroke}" stroke-width="${sw}"/>
-    </svg>`;
-  }
-
-  if (type === 'k') {
-    return `<svg viewBox="0 0 45 45" class="piece-svg" aria-hidden="true">
-      <path d="M22.5 5.5v8M18.8 9.2h7.4" stroke="${c.stroke}" stroke-width="2.6" stroke-linecap="round"/>
-      <path d="M22.5 14c-4.5-2.2-11.2.4-11.2 6.8 0 4.8 3.2 8.2 5.2 11.7h12c2-3.5 5.2-6.9 5.2-11.7 0-6.4-6.7-9-11.2-6.8z" fill="${c.fill}" stroke="${c.stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <path d="M22.5 15v16" stroke="${c.detail}" stroke-width="1.6"/>
-      <rect x="12" y="32.5" width="21" height="3.5" rx="1.3" fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.8"/>
-      <rect x="10" y="36" width="25" height="4" rx="1.8" fill="${c.fill}" stroke="${c.stroke}" stroke-width="${sw}"/>
-    </svg>`;
-  }
-
-  // DRAGON ('d'): Winged Bishop + Knight fairy piece!
-  if (type === 'd') {
-    const wing = color === 'w' ? '#ef476f' : '#9f1239';
-    return `<svg viewBox="0 0 45 45" class="piece-svg" aria-hidden="true">
-      <path d="M6 19c4-7 11-9 16-5l-4 7-12-2zm33 0c-4-7-11-9-16-5l4 7 12-2z" fill="${wing}" stroke="${c.stroke}" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M14 39h17v-3.5H14V39zm2-3.5c.8-5.5 2.4-9.5 4.8-13-2.5.4-4.8-.6-5.5-2.6-.7-1.9.7-4.2 3-5.8l-2-5 4.5 2.5L22.5 7l1.7 4.6 4.5-2.5-2 5c2.3 1.6 3.7 3.9 3 5.8-.7 2-3 3-5.5 2.6 2.4 3.5 4 7.5 4.8 13H16z" fill="${c.fill}" stroke="${c.stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <circle cx="20.2" cy="17.5" r="1.4" fill="#ef476f"/>
-      <circle cx="24.8" cy="17.5" r="1.4" fill="#ef476f"/>
-    </svg>`;
-  }
-
-  // TROJAN HORSE ('t'): Armored wooden horse with secret hatch!
-  if (type === 't') {
-    return `<svg viewBox="0 0 45 45" class="piece-svg" aria-hidden="true">
-      <path d="M11 39h23v-3.5H11V39zm3.5-3.5c.5-4.5 2-8 5.2-10.2-2.2.8-5.4 1.6-7.6.2-1.7-1.1-1.8-3.4-.5-5.3 1.7-2.4 4.2-5 5.4-7.5l-1.5-3.5c2.7.5 4.6 1.8 5.7 3.2 4.5.3 8.8 3.2 10.6 8.3 1.3 3.8 1.2 9.4-.2 14.8H14.5z" fill="#d97706" stroke="#291604" stroke-width="${sw}" stroke-linejoin="round"/>
-      <rect x="21" y="25" width="7" height="7" rx="1" fill="#fde68a" stroke="#291604" stroke-width="1.4"/>
-      <circle cx="26" cy="28.5" r="0.9" fill="#291604"/>
-      <circle cx="19.5" cy="17.2" r="1.4" fill="#fef3c7"/>
-      <circle cx="15" cy="39.5" r="2.2" fill="#92400e" stroke="#291604" stroke-width="1.3"/>
-      <circle cx="30" cy="39.5" r="2.2" fill="#92400e" stroke="#291604" stroke-width="1.3"/>
-    </svg>`;
-  }
-
-  return '';
+  if (cache.has(key)) return cache.get(key);
+  if (!shapes[type]) return '';
+  const [body, detail, beads = [], cross] = shapes[type];
+  const width = type === 'p' ? 11 : type === 'b' ? 14 : 16;
+  const base = type === 't'
+    ? '<path d="M8 34h32v4H8z"/><circle cx="15" cy="40" r="3"/><circle cx="33" cy="40" r="3"/>'
+    : `<path d="M${24-width} 42v-2q0-2 3-4h${width*2-6}q3 2 3 4v2z"/>`;
+  const svg = `<svg viewBox="0 0 48 48" class="piece-svg piece-${color}" aria-hidden="true">
+    <g fill="var(--piece-fill)" stroke="var(--piece-outline)" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+      ${cross ? `<path d="${cross}" stroke-width="2.7"/>` : ''}
+      <path d="${body}"/>
+      ${beads.map(([x,y,r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}
+      ${base}
+      <path d="${detail} M${26-width} 36h${width*2-4}" fill="none" stroke="var(--piece-detail)" stroke-width="1.55"/>
+    </g>
+  </svg>`;
+  cache.set(key, svg);
+  return svg;
 }
 
 export function getGoldBlockerSVG(origType = 'p') {
-  return `<svg viewBox="0 0 45 45" class="piece-svg gold-statue" aria-hidden="true">
-    <defs>
-      <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#fef08a"/>
-        <stop offset="50%" stop-color="#eab308"/>
-        <stop offset="100%" stop-color="#a16207"/>
-      </linearGradient>
-    </defs>
-    <rect x="8" y="34" width="29" height="6" rx="2" fill="url(#goldGrad)" stroke="#422006" stroke-width="2"/>
-    <path d="M13 34l3-19 6.5-7 6.5 7 3 19H13z" fill="url(#goldGrad)" stroke="#422006" stroke-width="2" stroke-linejoin="round"/>
-    <text x="22.5" y="28" text-anchor="middle" font-size="11" font-weight="800" fill="#422006" font-family="system-ui, sans-serif">${origType.toUpperCase()}</text>
-    <path d="M12 12l2-4 2 4 4 2-4 2-2 4-2-4-4-2z" fill="#fef9c3"/>
-  </svg>`;
+  return getPieceSVG(origType, 'gold');
 }
 
 export function getAnomalySVG(anomaly) {
@@ -205,7 +119,7 @@ export function getAnomalySVG(anomaly) {
 
   if (kind === 'waldo') {
     return `<svg viewBox="0 0 45 45" class="anomaly-svg waldo-subtle" aria-hidden="true">
-      <rect x="11" y="22" width="23" height="16" rx="4" fill="#ffffff" stroke="#e11d48" stroke-width="2"/>
+      <rect x="11" y="22" width="23" height="16" fill="#ffffff" stroke="#e11d48" stroke-width="2"/>
       <rect x="11" y="25" width="23" height="3.5" fill="#e11d48"/>
       <rect x="11" y="32" width="23" height="3.5" fill="#e11d48"/>
       <circle cx="22.5" cy="15" r="6.5" fill="#fde68a" stroke="#0f172a" stroke-width="1.6"/>
@@ -231,65 +145,7 @@ export function getAnomalySVG(anomaly) {
   }
 
   return `<svg viewBox="0 0 45 45" class="anomaly-svg" aria-hidden="true">
-    <rect x="6" y="16" width="33" height="13" rx="2" fill="#000000" stroke="#a855f7" stroke-width="2"/>
+    <rect x="6" y="16" width="33" height="13" fill="#000000" stroke="#a855f7" stroke-width="2"/>
   </svg>`;
 }
 
-/**
- * Generates a crisp stylized SVG avatar badge for each of the 36 games
- */
-export function getGameAvatarSVG(game) {
-  const accent = game.accent || '#6366f1';
-  const glyphs = {
-    'tony-normal': '♟',
-    'mirrorfish': '🪞',
-    'torturefish': '⚔',
-    'blunderfish': '💥',
-    'geometricfish': '½',
-    'stockfish-tony': '⇄',
-    'panicfish': '⚡',
-    'tiredfish': '💤',
-    'tony-gains': '📈',
-    'drawfish': '0.0',
-    'betafish': '#2',
-    'clockfish': '⏱',
-    'zebrafish': '◧',
-    'simpfish': '♛',
-    'checkfish': '+',
-    'scaredfish': '♙!',
-    'dragons-tony': '🐉',
-    'portal-chess': '🌀',
-    'infinite-pawns': '∞',
-    'midas-touch': '✨',
-    'sniper-bishops': '🎯',
-    'catapult-chess': '🏹',
-    'trojan-horse': '🐴',
-    'scp-096': '096',
-    'locust': '🦗',
-    'boiled-one': '👁',
-    'scp-049': '049',
-    'scp-966': '966',
-    'containment-breach': '☢',
-    'malo': '🐺',
-    'deer': '🦌',
-    'waldo': '🔍',
-    'dark': '🌑',
-    'crack': '🦴',
-    'scp-4000': '🎭',
-    'scp-2521': '██'
-  };
-  const label = glyphs[game.id] || '♚';
-  const fontSize = label.length >= 3 ? 13 : label.length === 2 ? 16 : 20;
-
-  return `<svg viewBox="0 0 48 48" class="avatar-svg" aria-hidden="true">
-    <defs>
-      <linearGradient id="av-${game.id}" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="${accent}"/>
-        <stop offset="100%" stop-color="#111827"/>
-      </linearGradient>
-    </defs>
-    <rect width="48" height="48" rx="13" fill="url(#av-${game.id})"/>
-    <rect x="1.5" y="1.5" width="45" height="45" rx="11.5" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>
-    <text x="24" y="30" text-anchor="middle" font-size="${fontSize}" font-weight="800" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif">${label}</text>
-  </svg>`;
-}
