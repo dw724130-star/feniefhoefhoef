@@ -2,7 +2,7 @@
 <html lang="en" data-theme="classic">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="CheckmatePad">
@@ -23,7 +23,7 @@
           <span class="brand-icon" aria-hidden="true">♚</span>
           <span class="brand-text">CheckmatePad</span>
         </a>
-        <span class="topbar-badge" id="topbar-badge">36 Games · iPad Ready</span>
+        <span class="topbar-badge" id="topbar-badge">36 games</span>
       </div>
       <div class="topbar-right">
         <button type="button" class="pill-btn" id="btn-home-nav" hidden>
@@ -42,13 +42,35 @@
     <main id="home-view" class="home-view">
       <section class="hero-strip">
         <div class="hero-copy">
-          <h1>Chess Bots, Powerups &amp; Horror Variants</h1>
-          <p>All 36 modes rebuilt for iPad Safari — tap-or-drag play, touch-native portals &amp; catapults, zero desktop lockouts, and offline play.</p>
+          <h1>Play chess</h1>
+          <p>Face Tony as White, or explore 35 games with a twist.</p>
+        </div>
+        <div class="setup" id="setup">
+          <fieldset>
+            <legend>Difficulty</legend>
+            <div class="segments">
+              <label><input type="radio" name="level" value="Beginner">Beginner</label>
+              <label><input type="radio" name="level" value="Casual">Casual</label>
+              <label><input type="radio" name="level" value="Intermediate" checked>Intermediate</label>
+              <label><input type="radio" name="level" value="Advanced">Advanced</label>
+              <label><input type="radio" name="level" value="Master">Master</label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Time per side</legend>
+            <div class="segments">
+              <label><input type="radio" name="minutes" value="0" checked>Untimed</label>
+              <label><input type="radio" name="minutes" value="3">3 min</label>
+              <label><input type="radio" name="minutes" value="5">5 min</label>
+              <label><input type="radio" name="minutes" value="10">10 min</label>
+            </div>
+          </fieldset>
+          <a class="start" href="#/play/tony-normal">Play Tony →</a>
         </div>
         <div class="hero-controls">
           <div class="search-box">
             <span class="search-icon" aria-hidden="true">⌕</span>
-            <input type="search" id="search-input" placeholder="Search 36 games (e.g. MirrorFish, Portal, SCP)..." autocomplete="off" spellcheck="false">
+            <input type="search" id="search-input" placeholder="Search games…" aria-label="Search games" autocomplete="off" spellcheck="false">
           </div>
           <div class="category-tabs" id="category-tabs" role="tablist" aria-label="Game Categories">
             <button type="button" class="cat-tab active" data-cat="all" role="tab" aria-selected="true">All <span class="count">36</span></button>
@@ -81,10 +103,11 @@
                   <span class="strip-name" id="opponent-name">MirrorFish</span>
                   <span class="elo-pill" id="opponent-elo">???</span>
                 </div>
-                <div class="strip-status" id="opponent-thinking">Your move</div>
+                <div class="strip-status" id="opponent-thinking" aria-live="polite">Your move</div>
               </div>
             </div>
             <div class="captured-row" id="captured-by-black" aria-label="Pieces captured by opponent"></div>
+            <span class="clock" id="clock-b" aria-label="black time remaining" hidden></span>
           </div>
 
           <div class="board-frame" id="board-frame">
@@ -103,13 +126,14 @@
               <div class="avatar-chip you-avatar">♔</div>
               <div class="strip-meta">
                 <div class="strip-name-row">
-                  <span class="strip-name">You (White)</span>
+                  <span class="strip-name">You</span>
                   <span class="turn-pill" id="turn-pill">Your Turn</span>
                 </div>
                 <div class="strip-status" id="mode-tip">Tap a piece or drag to move</div>
               </div>
             </div>
             <div class="captured-row" id="captured-by-white" aria-label="Pieces captured by you"></div>
+            <span class="clock" id="clock-w" aria-label="white time remaining" hidden></span>
           </div>
         </section>
 

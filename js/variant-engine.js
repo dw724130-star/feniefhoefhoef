@@ -170,7 +170,7 @@ export function createVariantSession(game, options = {}) {
       ? 'Mode: Move + Add 1 Pawn every turn'
       : 'Mode: Move OR Add 1 Pawn each turn';
   } else if (game.id === 'portal-chess') {
-    ctx.telemetry = 'Place a Blue & Orange portal using the iPad dock below';
+    ctx.telemetry = 'Place both portals to link them';
   } else if (game.id === 'midas-touch') {
     ctx.telemetry = 'Tap ✨ Midas Touch to turn any attacked Black piece to Gold (free!)';
   } else if (game.id === 'sniper-bishops') {

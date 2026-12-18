@@ -206,6 +206,7 @@ const KNIGHT_OFFSETS = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [
 const KING_OFFSETS = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
 const BISHOP_DIRS = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
 const ROOK_DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+const QUEEN_DIRS = BISHOP_DIRS.concat(ROOK_DIRS);
 
 /**
  * Check whether square `sq` is attacked by any piece of `byColor`.
@@ -338,7 +339,7 @@ export function getSniperBishopTargets(s, color = 'w') {
 /**
  * Generate pseudo-legal moves for side `color`
  */
-export function generatePseudoMoves(s, color = s.turn) {
+export function generatePseudoMoves(s, color = s.turn, fromSquare = null) {
   const moves = [];
   const enemy = opposite(color);
   const hasPortals = s.portals.blue !== null && s.portals.orange !== null && s.portals.blue !== s.portals.orange;
@@ -374,7 +375,8 @@ export function generatePseudoMoves(s, color = s.turn) {
     });
   };
 
-  for (let sq = 0; sq < 64; sq++) {
+  const end = fromSquare === null ? 64 : fromSquare + 1;
+  for (let sq = fromSquare ?? 0; sq < end; sq++) {
     const p = s.board[sq];
     if (!p || p.color !== color) continue;
 
@@ -482,7 +484,7 @@ export function generatePseudoMoves(s, color = s.turn) {
         }
       }
     } else if (p.type === 'b' || p.type === 'r' || p.type === 'q') {
-      const dirs = p.type === 'b' ? BISHOP_DIRS : p.type === 'r' ? ROOK_DIRS : [...BISHOP_DIRS, ...ROOK_DIRS];
+      const dirs = p.type === 'b' ? BISHOP_DIRS : p.type === 'r' ? ROOK_DIRS : QUEEN_DIRS;
       for (let d = 0; d < dirs.length; d++) {
         let nr = r + dirs[d][0];
         let nc = c + dirs[d][1];
@@ -557,7 +559,7 @@ export function applyMove(s, move) {
 /**
  * Apply move in-place (used inside clone or fast search).
  */
-export function applyMoveInPlace(s, move) {
+export function applyMoveInPlace(s, move, record = true) {
   const piece = s.board[move.from];
   if (!piece) return;
   const color = piece.color;
@@ -572,7 +574,7 @@ export function applyMoveInPlace(s, move) {
     delete s.effects[capSq];
   }
   if (capturedPiece) {
-    s.captured[color].push(capturedPiece.type);
+    if (record) s.captured[color].push(capturedPiece.type);
     delete s.effects[move.to];
   }
 
@@ -633,24 +635,44 @@ export function applyMoveInPlace(s, move) {
   if (color === 'b') s.fullmove++;
 
   s.turn = enemy;
+  if (!record) return;
   const key = positionKey(s);
   s.positionCounts[key] = (s.positionCounts[key] || 0) + 1;
+}
+
+// Search nodes share immutable scenery and omit game history bookkeeping.
+export function searchChild(s, move) {
+  const child = {
+    ...s, board: s.board.slice(), castling: { ...s.castling }, effects: { ...s.effects }
+  };
+  applyMoveInPlace(child, move, false);
+  return child;
 }
 
 /**
  * Generate strictly legal moves for side `color`.
  */
-export function generateLegalMoves(s, color = s.turn) {
-  const pseudo = generatePseudoMoves(s, color);
+export function generateLegalMoves(s, color = s.turn, from = null) {
+  const pseudo = generatePseudoMoves(s, color, from);
+  // Only occupancy changes affect king safety on ordinary moves.
+  const board = s.board.slice();
+  const probe = { ...s, board };
+  const king = findKing(s, color);
   const legal = [];
   for (let i = 0; i < pseudo.length; i++) {
     const m = pseudo[i];
     // Never capture a King directly unless variant lost king
     if (s.board[m.to]?.type === 'k') continue;
-    const ns = applyMove(s, m);
-    if (!isInCheck(ns, color)) {
-      legal.push(m);
+    if (m.ep || m.castle || s.effects[m.to] || s.effects[m.from]) {
+      if (!isInCheck(searchChild(s, m), color)) legal.push(m);
+      continue;
     }
+    board[m.to] = board[m.from];
+    board[m.from] = null;
+    const target = m.piece === 'k' ? m.to : king;
+    if (target < 0 || !isSquareAttacked(probe, target, opposite(color))) legal.push(m);
+    board[m.from] = s.board[m.from];
+    board[m.to] = s.board[m.to];
   }
   return legal;
 }
@@ -662,7 +684,6 @@ export function moveToSAN(s, move, allLegal = null) {
   if (move.castle === 'K') return 'O-O';
   if (move.castle === 'Q') return 'O-O-O';
 
-  const legal = allLegal || generateLegalMoves(s, s.turn);
   const p = s.board[move.from];
   if (!p) return `${sqToAlg(move.from)}-${sqToAlg(move.to)}`;
 
@@ -679,6 +700,7 @@ export function moveToSAN(s, move, allLegal = null) {
   } else {
     san += typeLetter;
     // Disambiguation
+    const legal = allLegal || generateLegalMoves(s);
     const samePiece = legal.filter(m =>
       m.to === move.to && m.from !== move.from && s.board[m.from]?.type === p.type
     );
@@ -696,9 +718,9 @@ export function moveToSAN(s, move, allLegal = null) {
   if (move.promotion) san += '=' + move.promotion.toUpperCase();
   if (move.viaPortal !== undefined && move.viaPortal !== null) san += '🌀';
 
-  const after = applyMove(s, move);
-  const oppMoves = generateLegalMoves(after, after.turn);
+  const after = searchChild(s, move);
   if (isInCheck(after, after.turn)) {
+    const oppMoves = generateLegalMoves(after);
     san += oppMoves.length === 0 ? '#' : '+';
   }
   return san;
@@ -708,7 +730,9 @@ export function isInsufficientMaterial(s) {
   const pieces = [];
   for (let i = 0; i < 64; i++) {
     const p = s.board[i];
-    if (p && p.type !== 'k') pieces.push({ ...p, sq: i });
+    if (!p || p.type === 'k') continue;
+    if ((p.type !== 'b' && p.type !== 'n') || pieces.length === 2) return false;
+    pieces.push({ ...p, sq: i });
   }
   if (pieces.length === 0) return true;
   if (pieces.length === 1 && (pieces[0].type === 'n' || pieces[0].type === 'b')) return true;

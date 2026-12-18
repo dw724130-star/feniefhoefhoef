@@ -10,12 +10,23 @@
 
 import {
   applyMove,
+  searchChild,
+  positionKey,
+  isInsufficientMaterial,
   generateLegalMoves,
   isInCheck,
   isLightSquare,
-  opposite,
+  isSquareBlocked,
   moveKey
 } from './chess-core.js';
+
+const LEVELS = {
+  Beginner: { depth: 1, ms: 80, noiseRating: 300 },
+  Casual: { depth: 2, ms: 160, noiseRating: 1050 },
+  Intermediate: { depth: 3, ms: 360, noiseRating: 2100 },
+  Advanced: { depth: 5, ms: 850, best: true },
+  Master: { depth: 9, ms: 3200, best: true }
+};
 
 const INF = 1000000;
 const MATE = 100000;
@@ -109,6 +120,34 @@ const BASE_VALS = {
   k: 20000
 };
 
+// Precompute rays once. Count reachable squares without allocating move objects.
+const rays = Array.from({ length: 64 }, (_, sq) =>
+  [-9, -7, 7, 9, -8, 8, -1, 1].map(step => {
+    const ray = [];
+    for (let i = sq + step; i >= 0 && i < 64; i += step) {
+      if (Math.abs((i & 7) - ((i - step) & 7)) > 1) break;
+      ray.push(i);
+    }
+    return ray;
+  })
+);
+
+function mobility(s, sq, p) {
+  let count = 0;
+  const start = p.type === 'r' ? 4 : 0;
+  const end = p.type === 'b' ? 4 : 8;
+  for (let i = start; i < end; i++) {
+    const ray = rays[sq][i];
+    for (const target of ray) {
+      const occupant = s.board[target];
+      if (occupant?.color === p.color || isSquareBlocked(s, target)) break;
+      count++;
+      if (occupant) break;
+    }
+  }
+  return p.type === 'b' ? (count - 5) * 4 : p.type === 'r' ? (count - 6) * 2 : count - 10;
+}
+
 function mirrorSq(sq) {
   return ((7 - (sq >> 3)) << 3) | (sq & 7);
 }
@@ -118,6 +157,8 @@ function mirrorSq(sq) {
  */
 export function evaluate(s, opts = {}) {
   const pawnsAsQueens = !!opts.pawnsAsQueens;
+  const files = new Uint8Array(20); // two padded rows for adjacent-file tests
+  const pawns = [];
   let scoreW = 0;
   let scoreB = 0;
   let phase = 0; // middlegame weight
@@ -140,6 +181,8 @@ export function evaluate(s, opts = {}) {
         pst = PST_Q[pstSq];
       } else {
         pst = PST_P[pstSq];
+        files[(isW ? 1 : 11) + (sq & 7)]++;
+        pawns.push(sq);
       }
     } else if (p.type === 'n' || p.type === 't') {
       pst = PST_N[pstSq];
@@ -161,6 +204,8 @@ export function evaluate(s, opts = {}) {
       if (isW) wKingSq = sq; else bKingSq = sq;
       continue;
     }
+
+    if (p.type === 'b' || p.type === 'r' || p.type === 'q') pst += mobility(s, sq, p);
 
     // Status penalties
     const fx = s.effects[sq];
@@ -184,6 +229,28 @@ export function evaluate(s, opts = {}) {
   if (bKingSq >= 0) {
     const ms = mirrorSq(bKingSq);
     scoreB += Math.round(PST_K_MG[ms] * mgWeight + PST_K_EG[ms] * egWeight);
+  }
+
+  for (const sq of pawns) {
+    const white = s.board[sq].color === 'w';
+    const file = (sq & 7) + (white ? 1 : 11);
+    let bonus = files[file] > 1 ? -10 : 0;
+    if (!files[file - 1] && !files[file + 1]) bonus -= 13;
+    const step = white ? -8 : 8;
+    let passed = true;
+    for (let p = sq + step; passed && p >= 0 && p < 64; p += step) {
+      for (let i = p - 1; i <= p + 1; i++) {
+        if ((i >> 3) !== (p >> 3)) continue;
+        if (s.board[i]?.type === 'p' && s.board[i].color !== s.board[sq].color) passed = false;
+      }
+    }
+    const advance = 6 - ((white ? sq : mirrorSq(sq)) >> 3);
+    if (passed) bonus += Math.round((10 + advance * advance * 3) * (0.5 + egWeight));
+    const king = white ? wKingSq : bKingSq;
+    if (king >= 0 && Math.abs((king & 7) - (sq & 7)) <= 1 &&
+        (king >> 3) === ((sq - step) >> 3)) bonus += Math.round(14 * mgWeight);
+    if (white) scoreW += bonus;
+    else scoreB += bonus;
   }
 
   // Encourage King proximity in lone-King endgames (helps convert mates)
@@ -220,59 +287,58 @@ function moveOrderScore(s, m, pawnsAsQueens) {
   return score;
 }
 
-function quiesce(s, alpha, beta, qDepth, ctx) {
-  ctx.nodes++;
-  if ((ctx.nodes & 255) === 0 && Date.now() >= ctx.deadline) {
-    ctx.aborted = true;
-    return 0;
-  }
-  const standPat = evaluate(s, ctx.opts);
-  if (standPat >= beta) return beta;
-  if (standPat > alpha) alpha = standPat;
-  if (qDepth <= 0) return alpha;
-
-  const moves = generateLegalMoves(s, s.turn).filter(m => m.captured || m.promotion);
-  moves.sort((a, b) => moveOrderScore(s, b, ctx.opts.pawnsAsQueens) - moveOrderScore(s, a, ctx.opts.pawnsAsQueens));
-
-  for (let i = 0; i < moves.length; i++) {
-    const ns = applyMove(s, moves[i]);
-    const score = -quiesce(ns, -beta, -alpha, qDepth - 1, ctx);
-    if (ctx.aborted) return 0;
-    if (score >= beta) return beta;
-    if (score > alpha) alpha = score;
-  }
-  return alpha;
-}
-
+// At the horizon search forcing moves, including every legal check evasion.
 function negamax(s, depth, alpha, beta, ply, ctx) {
-  ctx.nodes++;
-  if ((ctx.nodes & 255) === 0 && Date.now() >= ctx.deadline) {
+  if ((++ctx.nodes & ctx.checkMask) === 0 && performance.now() >= ctx.deadline) {
     ctx.aborted = true;
     return 0;
   }
+  const key = ctx.table && depth > 0 ? positionKey(s) + ':' + s.halfmove : null;
+  const hit = key && ctx.table.get(key);
+  if (hit && hit.depth >= depth && (hit.bound === 'exact' ||
+      (hit.bound === 'lower' && hit.score >= beta) ||
+      (hit.bound === 'upper' && hit.score <= alpha))) return hit.score;
 
-  const moves = generateLegalMoves(s, s.turn);
-  if (moves.length === 0) {
-    if (isInCheck(s, s.turn)) {
-      return -MATE + ply;
-    }
-    return 0; // stalemate
-  }
-
-  if (depth <= 0) {
-    return quiesce(s, alpha, beta, 3, ctx);
-  }
-
-  moves.sort((a, b) => moveOrderScore(s, b, ctx.opts.pawnsAsQueens) - moveOrderScore(s, a, ctx.opts.pawnsAsQueens));
-
+  let moves = generateLegalMoves(s);
+  const check = isInCheck(s, s.turn);
+  if (!moves.length) return check ? -MATE + ply : 0;
+  if (s.halfmove >= 100 || (ctx.table && isInsufficientMaterial(s))) return 0;
+  const initialAlpha = alpha;
   let best = -INF;
-  for (let i = 0; i < moves.length; i++) {
-    const ns = applyMove(s, moves[i]);
-    const score = -negamax(ns, depth - 1, -beta, -alpha, ply + 1, ctx);
+  if (depth <= 0) {
+    if (depth <= -9) return evaluate(s, ctx.opts);
+    if (!check) {
+      best = evaluate(s, ctx.opts);
+      if (best >= beta || depth <= -ctx.qDepth) return best;
+      alpha = Math.max(alpha, best);
+      moves = moves.filter(m => m.captured || m.promotion);
+    }
+  }
+  for (const m of moves) {
+    const id = m.from * 64 + m.to;
+    m.order = hit?.id === id ? 100000 : moveOrderScore(s, m, ctx.opts.pawnsAsQueens)
+      + (ctx.killers[ply] === id ? 5000 : 0);
+  }
+  moves.sort((a, b) => b.order - a.order);
+  let id;
+  for (const m of moves) {
+    const child = searchChild(s, m);
+    const score = -negamax(child, depth - 1, -beta, -alpha, ply + 1, ctx);
     if (ctx.aborted) return 0;
-    if (score > best) best = score;
-    if (score > alpha) alpha = score;
-    if (alpha >= beta) break;
+    if (score > best) {
+      best = score;
+      id = m.from * 64 + m.to;
+    }
+    alpha = Math.max(alpha, best);
+    if (alpha >= beta) {
+      if (!m.captured && !m.promotion) ctx.killers[ply] = id;
+      break;
+    }
+  }
+  // Mate scores depend on ply. Keep them out of the position cache.
+  if (key && ctx.table.size < 50000 && Math.abs(best) < MATE - 100) {
+    const bound = best <= initialAlpha ? 'upper' : best >= beta ? 'lower' : 'exact';
+    ctx.table.set(key, { bound, depth, score: best, id });
   }
   return best;
 }
@@ -281,16 +347,22 @@ function negamax(s, depth, alpha, beta, ply, ctx) {
  * Rank all legal moves for the current side to move from best (index 0) to worst.
  * Uses iterative deepening up to `maxDepth` within `timeBudgetMs`.
  */
-export function rankMoves(state, { maxDepth = 3, timeBudgetMs = 380, pawnsAsQueens = false } = {}) {
+export function rankMoves(state, { maxDepth = 3, timeBudgetMs = 380, bestOnly = false, pawnsAsQueens = false } = {}) {
+  // Worker-less browsers get a short, bounded fallback for every personality.
+  const inline = typeof document !== 'undefined';
+  if (inline) timeBudgetMs = Math.min(6, timeBudgetMs);
   const moves = generateLegalMoves(state, state.turn);
   if (moves.length === 0) return [];
 
-  const deadline = Date.now() + timeBudgetMs;
-  const ctx = { nodes: 0, deadline, aborted: false, opts: { pawnsAsQueens } };
+  const deadline = performance.now() + timeBudgetMs;
+  const ctx = {
+    nodes: 0, checkMask: inline ? 0 : 31, deadline, aborted: false, opts: { pawnsAsQueens },
+    killers: [], table: bestOnly ? new Map() : null, qDepth: bestOnly ? 6 : 3
+  };
 
   // Initial static ordering
   let scored = moves.map(m => {
-    const ns = applyMove(state, m);
+    const ns = searchChild(state, m);
     const base = -evaluate(ns, ctx.opts);
     return { move: m, score: base };
   });
@@ -302,20 +374,17 @@ export function rankMoves(state, { maxDepth = 3, timeBudgetMs = 380, pawnsAsQuee
 
   for (let depth = 1; depth <= maxDepth; depth++) {
     const nextScored = [];
+    let alpha = -INF;
     ctx.aborted = false;
 
     for (let i = 0; i < scored.length; i++) {
       const m = scored[i].move;
-      const ns = applyMove(state, m);
-      let score;
-      const oppLegal = generateLegalMoves(ns, ns.turn);
-      if (oppLegal.length === 0) {
-        score = isInCheck(ns, ns.turn) ? (MATE - 1) : 0;
-      } else {
-        score = -negamax(ns, depth - 1, -INF, INF, 1, ctx);
-      }
+      const ns = searchChild(state, m);
+      const score = bestOnly && state.positionCounts[positionKey(ns)] >= 2
+        ? 0 : -negamax(ns, depth - 1, -INF, -alpha, 1, ctx);
       if (ctx.aborted) break;
-      nextScored.push({ move: m, score });
+      nextScored.push({ move: m, score, depth });
+      if (bestOnly) alpha = Math.max(alpha, score);
     }
 
     if (!ctx.aborted && nextScored.length === scored.length) {
@@ -325,10 +394,10 @@ export function rankMoves(state, { maxDepth = 3, timeBudgetMs = 380, pawnsAsQuee
       break;
     }
 
-    if (Date.now() + 30 >= deadline) break;
+    if (performance.now() + 5 >= deadline || (bestOnly && scored[0].score >= MATE - depth)) break;
   }
 
-  return scored;
+  return bestOnly ? scored.slice(0, 1) : scored;
 }
 
 /**
@@ -420,13 +489,24 @@ export function chooseBotMove(state, request = {}) {
     timeBudgetMs = 480;
   }
 
+  const level = mode === 'standard' && LEVELS[request.level];
+  if (level) {
+    maxDepth = level.depth;
+    timeBudgetMs = Math.min(level.ms, request.budget ?? Infinity);
+  }
   const ranked = rankMoves(state, {
+    bestOnly: !!level?.best,
     maxDepth,
     timeBudgetMs,
     pawnsAsQueens: pawnsAsQueens || mode === 'scaredfish'
   });
 
   if (ranked.length === 0) return { move: null, note: 'No legal moves' };
+
+  if (level) {
+    const entry = level.best ? ranked[0] : selectByElo(ranked, level.noiseRating).entry;
+    return { ...entry, note: request.level };
+  }
 
   // Mode-specific selection logic
   if (mode === 'mirrorfish') {

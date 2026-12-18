@@ -18,8 +18,9 @@ import {
   isSquareBlocked
 } from './chess-core.js';
 
+import { createClock } from './clock.js';
 import { engineClient } from './engine-client.js';
-import { CATEGORIES, GAMES, getGameById, getGamesByCategory } from './games-catalog.js';
+import { CATEGORIES, getGameById, getGamesByCategory } from './games-catalog.js';
 import {
   createVariantSession,
   getVisibleSquares,
@@ -130,12 +131,28 @@ const el = {
 };
 
 // ==================== INITIALIZATION ====================
+const clock = createClock({
+  w: document.getElementById('clock-w'),
+  b: document.getElementById('clock-b')
+}, loser => finishGame({
+  winner: loser === 'w' ? 'b' : 'w',
+  reason: loser === 'w' ? 'Your time ran out.' : 'Tony ran out of time.'
+}));
+
+function cancelTurn() {
+  app.sessionToken++;
+  engineClient.cancel();
+  app.drag = null;
+  el.dragGhost.hidden = true;
+  clock.stop();
+  stopClockFishTimer();
+}
+
 function init() {
   applyTheme();
   updateSoundButton();
   buildBoardSquares();
   bindGlobalEvents();
-  renderCatalog();
   handleRoute();
 }
 
@@ -212,6 +229,19 @@ function bindGlobalEvents() {
 
   // Board Pointer Events (Unified iPad Touch + Apple Pencil + Mouse!)
   el.boardGrid.addEventListener('pointerdown', onBoardPointerDown);
+  el.boardGrid.addEventListener('contextmenu', e => {
+    if (app.game?.id === 'portal-chess') e.preventDefault();
+  });
+  el.boardGrid.addEventListener('click', e => {
+    const button = e.target.closest('.sq');
+    if (e.detail || !button || !el.boardModal.hidden) return;
+    const rect = button.getBoundingClientRect();
+    onBoardPointerDown({
+      clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2,
+      preventDefault() {}
+    });
+    onBoardPointerCancel();
+  });
   window.addEventListener('pointermove', onBoardPointerMove);
   window.addEventListener('pointerup', onBoardPointerUp);
   window.addEventListener('pointercancel', onBoardPointerCancel);
@@ -232,8 +262,7 @@ function handleRoute() {
 }
 
 function openHomeView() {
-  stopClockFishTimer();
-  app.sessionToken++;
+  cancelTurn();
   app.game = null;
   document.body.classList.remove('horror-mode');
   el.homeView.hidden = false;
@@ -316,12 +345,15 @@ function renderCatalog() {
 
 // ==================== GAME SESSION LIFECYCLE ====================
 function startGame(game, options = {}) {
-  stopClockFishTimer();
-  app.sessionToken++;
+  cancelTurn();
   app.game = game;
   const session = createVariantSession(game, options);
   app.state = session.state;
   app.ctx = session.ctx;
+  const classic = game.id === 'tony-normal';
+  app.level = classic ? document.querySelector('[name=level]:checked').value : null;
+  const ms = classic ? Number(document.querySelector('[name=minutes]:checked').value) * 60000 : 0;
+  clock.reset(ms ? { w: ms, b: ms } : null);
   app.busy = false;
   app.gameOver = false;
   app.selectedSq = null;
@@ -337,8 +369,10 @@ function startGame(game, options = {}) {
   // Populate static mode metadata
   const cat = CATEGORIES.find(c => c.id === game.category);
   el.modeCategoryBadge.textContent = cat ? `${cat.icon} ${cat.label}` : game.category;
-  el.modeTitle.textContent = game.cardTitle;
-  el.modeDesc.textContent = game.rules;
+  el.modeTitle.textContent = app.level ? 'Tony · ' + app.level : game.cardTitle;
+  el.modeDesc.textContent = app.level
+    ? 'You play White · ' + (ms ? ms / 60000 + ' minutes per side' : 'Untimed')
+    : game.rules;
   el.modeTip.textContent = game.tip;
   el.opponentAvatar.innerHTML = getGameAvatarSVG(game);
   el.winBadge.hidden = !app.beaten[game.id];
@@ -357,7 +391,8 @@ function startClockFishTimer() {
     if (!app.game || app.game.id !== 'clockfish' || app.gameOver || app.busy || app.state?.turn !== 'w') return;
     const elapsed = Math.min(5, (Date.now() - app.ctx.turnStartTime) / 1000);
     const liveElo = Math.round(200 + (elapsed / 5) * 3400);
-    el.opponentElo.textContent = `${liveElo} ELO · ${elapsed.toFixed(1)}s`;
+    const label = `${liveElo} ELO · ${elapsed.toFixed(1)}s`;
+    if (el.opponentElo.textContent !== label) el.opponentElo.textContent = label;
   }, 90);
 }
 
@@ -370,6 +405,7 @@ function stopClockFishTimer() {
 
 function pushUndoSnapshot() {
   app.undoStack.push({
+    times: clock.snapshot(),
     state: cloneState(app.state),
     ctx: JSON.parse(JSON.stringify(app.ctx)),
     lastMove: app.lastMove ? { ...app.lastMove } : null,
@@ -380,16 +416,19 @@ function pushUndoSnapshot() {
 
 function undoMove() {
   if (!app.game || app.undoStack.length === 0) return;
-  app.sessionToken++; // cancel any pending AI move
+  cancelTurn();
   app.busy = false;
   app.gameOver = false;
   hideModal();
   clearFxLayer();
   const snap = app.undoStack.pop();
   app.state = snap.state;
+  clock.reset(snap.times);
+  if (app.game.id === 'clockfish') startClockFishTimer();
   app.ctx = snap.ctx;
   app.ctx.turnStartTime = Date.now();
   app.lastMove = snap.lastMove;
+  app.animatedMove = snap.lastMove;
   app.movesLog = snap.movesLog;
   app.selectedSq = null;
   app.legalForSelected = [];
@@ -414,6 +453,18 @@ function onBoardPointerDown(e) {
   sound.unlock();
   const sq = getSquareFromPoint(e.clientX, e.clientY);
   if (sq < 0) return;
+
+  if (app.game.id === 'portal-chess' && e.pointerType === 'mouse') {
+    // Left-click still moves a selected piece or uses the chosen dock tool.
+    const placeBlue = e.button === 0 && app.ctx.activeTool === 'move' &&
+      app.selectedSq === null && !app.state.board[sq];
+    if (e.button === 2 || placeBlue) {
+      e.preventDefault();
+      handleToolTap(sq, placeBlue ? 'portal-blue' : 'portal-orange');
+      return;
+    }
+    if (e.button !== 0) return;
+  }
 
   // 1. Catapult Slingshot Mode
   if (app.game.id === 'catapult-chess' && app.ctx.activeTool === 'catapult') {
@@ -485,9 +536,10 @@ function onBoardPointerMove(e) {
     const pullDy = (e.clientY - originY) / sqSize;
 
     const targetSq = computeCatapultTarget(app.state, app.drag.fromSq, pullDx, pullDy);
+    const changed = app.drag.targetSq !== targetSq;
     app.drag.targetSq = targetSq;
     renderCatapultPreview(app.drag.fromSq, targetSq, e.clientX, e.clientY);
-    renderBoard();
+    if (changed) renderBoard();
     return;
   }
 
@@ -495,15 +547,15 @@ function onBoardPointerMove(e) {
     const dist = Math.hypot(e.clientX - app.drag.startX, e.clientY - app.drag.startY);
     if (!app.drag.active && dist > 10) {
       app.drag.active = true;
-      selectSquare(app.drag.fromSq);
+      if (app.selectedSq !== app.drag.fromSq) selectSquare(app.drag.fromSq);
+      el.dragGhost.style.width = el.dragGhost.style.height = el.boardGrid.clientWidth / 8 + 'px';
       el.dragGhost.innerHTML = getPieceSVG(app.drag.piece.type, app.drag.piece.color);
       el.dragGhost.hidden = false;
       renderBoard();
     }
     if (app.drag.active) {
       e.preventDefault();
-      el.dragGhost.style.left = `${e.clientX}px`;
-      el.dragGhost.style.top = `${e.clientY}px`;
+      el.dragGhost.style.transform = `translate3d(${e.clientX}px,${e.clientY}px,0) translate(-50%,-62%) scale(1.1)`;
     }
   }
 }
@@ -529,7 +581,7 @@ function onBoardPointerUp(e) {
     if (dropSq >= 0 && dropSq !== drag.fromSq) {
       const matched = findMatchingMove(dropSq);
       if (matched) {
-        commitWhiteMove(matched);
+        commitWhiteMove(matched, true);
         return;
       }
     }
@@ -552,10 +604,8 @@ function selectSquare(sq) {
     app.legalForSelected = [];
     return;
   }
-  const allLegal = generateLegalMoves(app.state, 'w');
   app.selectedSq = sq;
-  app.legalForSelected = allLegal.filter(m => m.from === sq);
-  renderActionDock(); // updates Trojan Horse unleash availability
+  app.legalForSelected = generateLegalMoves(app.state, 'w', sq);
 }
 
 function findMatchingMove(targetSq) {
@@ -594,13 +644,11 @@ function handleSquareTap(sq) {
     app.legalForSelected = [];
   }
   renderBoard();
-  renderActionDock();
+  if (app.game.id === 'trojan-horse') renderActionDock();
 }
 
 // ==================== SPECIAL IPAD TOOL ACTIONS ====================
-function handleToolTap(sq) {
-  const tool = app.ctx.activeTool;
-
+function handleToolTap(sq, tool = app.ctx.activeTool) {
   if (tool === 'portal-blue' || tool === 'portal-orange') {
     if (app.state.board[sq] || isSquareBlocked(app.state, sq)) {
       showEventBanner('Portals can only be placed on empty squares!');
@@ -619,7 +667,10 @@ function handleToolTap(sq) {
     if (app.state.portals.blue !== null && app.state.portals.orange !== null) {
       app.ctx.activeTool = 'move';
       app.ctx.telemetry = `Portals linked: ${sqToAlg(app.state.portals.blue)} ⇄ ${sqToAlg(app.state.portals.orange)}`;
+    } else {
+      app.ctx.telemetry = tool === 'portal-blue' ? 'Place the orange portal' : 'Place the blue portal';
     }
+    if (app.selectedSq !== null) selectSquare(app.selectedSq);
     renderAll();
     return;
   }
@@ -757,23 +808,25 @@ function unleashSelectedTrojan() {
 }
 
 // ==================== MOVE COMMIT & AI TURN PIPELINE ====================
-function commitWhiteMove(matches) {
+function commitWhiteMove(matches, dropped = false) {
   // Check if promotion choice is needed
   if (matches.length > 1 && matches[0].promotion) {
     showPromotionModal(matches);
     return;
   }
-  executeWhiteMove(matches[0]);
+  executeWhiteMove(matches[0], dropped);
 }
 
-async function executeWhiteMove(move) {
+async function executeWhiteMove(move, dropped = false) {
   const token = app.sessionToken;
-  const preState = cloneState(app.state);
+  if (!clock.tick()) return;
+  const preState = app.state;
   pushUndoSnapshot();
 
   const san = moveToSAN(preState, move);
   app.state = applyMove(app.state, move);
-  app.lastMove = { from: move.from, to: move.to };
+  clock.start('b');
+  app.lastMove = { from: move.from, to: move.to, dropped };
   app.selectedSq = null;
   app.legalForSelected = [];
   app.movesLog.push({ w: app.game.id === 'scp-2521' && san.includes('+') ? '████+' : san });
@@ -842,12 +895,15 @@ async function triggerBotTurn() {
   try {
     aiResult = await engineClient.chooseMove(app.state, {
       mode: app.game.aiMode,
+      level: app.level,
+      budget: clock.budget(),
       elo: app.ctx.elo,
       mirrorRank: app.ctx.lastMirrorRank,
       zebraColor: app.ctx.zebraNext,
       pawnsAsQueens: app.game.id === 'scaredfish'
     });
   } catch (err) {
+    if (token !== app.sessionToken) return;
     console.error(err);
     app.busy = false;
     renderAll();
@@ -863,9 +919,11 @@ async function triggerBotTurn() {
     return;
   }
 
+  if (!clock.tick()) return;
   const blackMove = aiResult.move;
   const san = moveToSAN(app.state, blackMove);
   app.state = applyMove(app.state, blackMove);
+  clock.start('w');
   app.lastMove = { from: blackMove.from, to: blackMove.to };
 
   const lastPair = app.movesLog[app.movesLog.length - 1];
@@ -900,7 +958,9 @@ async function triggerBotTurn() {
 function finishGame(status) {
   app.gameOver = true;
   app.busy = false;
-  stopClockFishTimer();
+  onBoardPointerCancel();
+  cancelTurn();
+  renderStatusStrips();
 
   if (status.winner === 'w') {
     sound.win();
@@ -971,16 +1031,20 @@ function renderCatapultPreview(fromSq, targetSq, clientX, clientY) {
 
 // ==================== MODALS ====================
 function showModal(html) {
+  onBoardPointerCancel();
   el.boardModalCard.innerHTML = html;
   el.boardModal.hidden = false;
+  el.boardGrid.inert = true;
+  el.boardModalCard.querySelector('button')?.focus({ preventScroll: true });
 }
 
 function hideModal() {
   el.boardModal.hidden = true;
+  el.boardGrid.inert = false;
 }
 
 function showResignModal() {
-  if (!app.game || app.gameOver) return;
+  if (!app.game || app.gameOver || !el.boardModal.hidden) return;
   showModal(`
     <h3>Resign Game?</h3>
     <p>Are you sure you want to resign against ${escapeHtml(app.ctx.opponentName)}?</p>
@@ -1035,16 +1099,19 @@ function renderAll() {
 
 function renderStatusStrips() {
   if (!app.game || !app.ctx) return;
-  el.opponentName.textContent = app.ctx.opponentName;
-  el.opponentElo.textContent = app.ctx.eloDisplay === '???' ? '???' : `${app.ctx.eloDisplay} ELO`;
+  if (el.opponentName.textContent !== app.ctx.opponentName) el.opponentName.textContent = app.ctx.opponentName;
+  el.opponentElo.textContent = app.level || (app.ctx.eloDisplay === '???' ? '???' : `${app.ctx.eloDisplay} ELO`);
   el.opponentThinking.textContent = app.busy
     ? 'Thinking…'
     : app.gameOver ? 'Game Over' : 'Waiting for your move';
 
-  el.turnPill.textContent = app.busy
+  el.turnPill.textContent = app.gameOver ? 'Game over'
+    : isInCheck(app.state, app.state.turn) ? (app.state.turn === 'w' ? 'Check!' : 'Bot in check')
+    : app.busy
     ? 'Bot Turn'
     : app.ctx.mustPlacePawn ? 'Place Pawn!' : 'Your Turn';
   el.turnPill.classList.toggle('waiting', app.busy);
+  el.turnPill.setAttribute('aria-live', 'polite');
 
   if (app.ctx.telemetry) {
     el.telemetryBox.hidden = false;
@@ -1053,11 +1120,19 @@ function renderStatusStrips() {
     el.telemetryBox.hidden = true;
   }
 
-  // Captured pieces strips
-  el.capturedByWhite.innerHTML = app.state.captured.w
-    .map(t => `<span class="cap-mini">${getPieceSVG(t, 'b')}</span>`).join('');
-  el.capturedByBlack.innerHTML = app.state.captured.b
-    .map(t => `<span class="cap-mini">${getPieceSVG(t, 'w')}</span>`).join('');
+  const values = { p: 1, n: 3, b: 3, r: 5, q: 9, t: 3, d: 7 };
+  const edge = app.state.board.reduce((n, p) =>
+    p ? n + (p.color === 'w' ? 1 : -1) * (values[p.type] || 0) : n, 0);
+  for (const [side, node] of [['w', el.capturedByWhite], ['b', el.capturedByBlack]]) {
+    const advantage = side === 'w' ? edge : -edge;
+    const pieces = app.state.captured[side];
+    const key = pieces.join('') + ':' + advantage;
+    if (node.dataset.key === key) continue;
+    node.dataset.key = key;
+    node.innerHTML = pieces.map(t =>
+      `<span class="cap-mini">${getPieceSVG(t, side === 'w' ? 'b' : 'w')}</span>`
+    ).join('') + (advantage > 0 ? `<strong>+${advantage}</strong>` : '');
+  }
 }
 
 function renderActionDock() {
@@ -1067,7 +1142,7 @@ function renderActionDock() {
   let label = 'iPad Touch Controls';
 
   if (id === 'portal-chess') {
-    label = 'Portal Controls (Tap Mode → Tap Square)';
+    label = 'Portals · Left-click blue · Right-click orange';
     buttons = [
       { label: '♟ Move', active: tool === 'move', onClick: () => setTool('move') },
       { label: '🔵 Blue Portal', cls: 'blue', active: tool === 'portal-blue', onClick: () => setTool('portal-blue') },
@@ -1076,6 +1151,7 @@ function renderActionDock() {
         label: '✕ Clear',
         onClick: () => {
           app.state.portals = { blue: null, orange: null };
+          if (app.selectedSq !== null) selectSquare(app.selectedSq);
           app.ctx.activeTool = 'move';
           app.ctx.telemetry = 'Portals cleared';
           renderAll();
@@ -1245,6 +1321,9 @@ function renderBoard() {
   const wCheckSq = isInCheck(s, 'w') ? findKing(s, 'w') : -1;
   const bCheckSq = isInCheck(s, 'b') ? findKing(s, 'b') : -1;
 
+  const animate = app.lastMove && app.lastMove !== app.animatedMove && !app.lastMove.dropped &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  app.animatedMove = app.lastMove;
   const sqNodes = el.boardGrid.children;
   for (let sq = 0; sq < 64; sq++) {
     const node = sqNodes[sq];
@@ -1281,7 +1360,7 @@ function renderBoard() {
       if (p && p.color === 'b' && ((sq + app.ctx.turnCounter) % 3 === 0)) cls += ' void-eyes';
     }
 
-    node.className = cls;
+    if (node.className !== cls) node.className = cls;
 
     // Inner content
     let inner = '';
@@ -1312,21 +1391,50 @@ function renderBoard() {
       inner += `<span class="status-badge cured">☠</span>`;
     }
 
+    if (node.rendered === inner && node.fogged === !!fogged) continue;
+    node.fogged = !!fogged;
+    const capture = node.querySelector('.piece-wrap') !== null;
+    node.rendered = inner;
     node.innerHTML = inner;
+    const names = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king', t: 'Trojan', d: 'dragon' };
+    const label = fogged ? 'hidden' : p ? (p.color === 'w' ? 'white ' : 'black ') + names[p.type] : 'empty';
+    node.setAttribute('aria-label', sqToAlg(sq) + ', ' + label);
+    if (animate && app.lastMove.to === sq && p && !fogged) {
+      const from = app.lastMove.from;
+      const x = ((from & 7) - c) * 100;
+      const y = ((from >> 3) - r) * 100;
+      node.querySelector('.piece-wrap')?.animate([
+        { transform: `translate(${x}%,${y}%)`, zIndex: 8 },
+        { transform: 'translate(0,0)', zIndex: 8 }
+      ], { duration: capture ? 145 : 115, easing: 'ease-out' });
+    }
   }
 }
 
 function renderMoveList() {
-  el.moveCount.textContent = `${app.movesLog.length} move${app.movesLog.length === 1 ? '' : 's'}`;
-  let html = '';
-  for (let i = 0; i < app.movesLog.length; i++) {
-    const m = app.movesLog[i];
-    html += `<span class="move-num">${i + 1}.</span>`;
-    html += `<span class="move-cell">${escapeHtml(m.w || '')}</span>`;
-    html += `<span class="move-cell">${escapeHtml(m.b || '')}</span>`;
+  const label = `${app.movesLog.length} move${app.movesLog.length === 1 ? '' : 's'}`;
+  if (el.moveCount.textContent !== label) el.moveCount.textContent = label;
+  const list = el.moveList;
+  const count = app.movesLog.length;
+  while (list.childElementCount > count * 3) list.lastChild.remove();
+  let changed = false;
+  for (let i = Math.max(0, list.childElementCount / 3 - 1); i < count; i++) {
+    const move = app.movesLog[i];
+    const cells = [(i + 1) + '.', move.w || '', move.b || ''];
+    for (let j = 0; j < 3; j++) {
+      let cell = list.children[i * 3 + j];
+      if (!cell) {
+        cell = document.createElement('span');
+        cell.className = j ? 'move-cell' : 'move-num';
+        list.appendChild(cell);
+      }
+      if (cell.textContent !== cells[j]) {
+        cell.textContent = cells[j];
+        changed = true;
+      }
+    }
   }
-  el.moveList.innerHTML = html;
-  el.moveList.scrollTop = el.moveList.scrollHeight;
+  if (changed) list.scrollTop = list.scrollHeight;
 }
 
 function escapeHtml(str) {

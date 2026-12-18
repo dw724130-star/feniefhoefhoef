@@ -1,17 +1,18 @@
-/**
- * CheckmatePad — Engine Client
- * Uses a module Web Worker so the iPad UI stays 60fps while AI thinks,
- * with seamless async fallback if Worker instantiation is blocked.
- */
-import { chooseBotMove, evaluatePlayerMoveRank } from './engine-core.js';
-
+// Load the engine on first use. Browsers without module workers use a short search.
 class EngineClient {
   constructor() {
     this.worker = null;
     this.nextId = 1;
     this.pending = new Map();
     this.workerFailed = false;
-    this._initWorker();
+  }
+
+  cancel() {
+    if (!this.pending.size) return;
+    this.worker?.terminate();
+    this.worker = null;
+    for (const job of this.pending.values()) job.reject(new Error('Session ended'));
+    this.pending.clear();
   }
 
   _initWorker() {
@@ -43,8 +44,9 @@ class EngineClient {
 
   _runInline(payload) {
     return new Promise((resolve, reject) => {
-      setTimeout(() => {
+      setTimeout(async () => {
         try {
+          const { chooseBotMove, evaluatePlayerMoveRank } = await import('./engine-core.js');
           if (payload.type === 'chooseMove') {
             resolve(chooseBotMove(payload.state, payload.request));
           } else {
@@ -58,6 +60,7 @@ class EngineClient {
   }
 
   _dispatch(payload) {
+    if (!this.worker && !this.workerFailed) this._initWorker();
     if (this.worker && !this.workerFailed) {
       const id = this.nextId++;
       return new Promise((resolve, reject) => {

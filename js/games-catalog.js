@@ -16,15 +16,15 @@ export const GAMES = [
     id: 'tony-normal',
     category: 'bots',
     name: 'Tony',
-    cardTitle: 'Tony (2100)',
+    cardTitle: 'Tony',
     opponentName: 'Tony',
     eloLabel: '2100',
     baseElo: 2100,
     aiMode: 'standard',
     accent: '#4ea8de',
     badge: 'Classic Bot',
-    shortDesc: 'Sharp 2100 ELO chess opponent with classic rules.',
-    rules: 'Standard chess against Tony (2100 ELO). No tricks, no powerups — just pure chess.',
+    shortDesc: 'Standard chess with the difficulty and clock selected above.',
+    rules: 'Standard chess. You play White.',
     tip: 'Tap a piece or drag it to play.'
   },
 
@@ -283,8 +283,8 @@ export const GAMES = [
     accent: '#38bdf8',
     badge: 'iPad Touch',
     shortDesc: 'Place Blue & Orange portals on the board and teleport pieces through.',
-    rules: 'Use the iPad touch dock to place a Blue Portal and an Orange Portal on empty squares. Moving any piece onto a portal instantly teleports it out the other portal!',
-    tip: 'Tap Blue/Orange Portal mode, tap empty squares, then switch back to Move.'
+    rules: 'With no piece selected, left-click an empty square for blue and right-click for orange. On touchscreens, choose a portal below, then tap a square. Enter either portal to exit through the other.',
+    tip: 'Select a piece to move normally, or drag it onto a portal.'
   },
   {
     id: 'infinite-pawns',

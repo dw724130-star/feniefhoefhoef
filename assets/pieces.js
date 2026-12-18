@@ -6,23 +6,31 @@
 function piecePalette(color) {
   if (color === 'w') {
     return {
-      fill: '#fcfbf7',
+      fill: '#fffdf4',
       shade: '#e2dcd0',
       stroke: '#1c1e26',
       detail: '#2c3040'
     };
   }
   return {
-    fill: '#232734',
+    fill: '#202530',
     shade: '#13161f',
     stroke: '#0a0c12',
     detail: '#cfd6e6'
   };
 }
 
+const pieceCache = new Map();
+
 export function getPieceSVG(type, color) {
+  const key = color + type;
+  if (!pieceCache.has(key)) pieceCache.set(key, drawPiece(type, color));
+  return pieceCache.get(key);
+}
+
+function drawPiece(type, color) {
   const c = piecePalette(color);
-  const sw = 2.1;
+  const sw = 1.95;
 
   if (type === 'p') {
     return `<svg viewBox="0 0 45 45" class="piece-svg" aria-hidden="true">
@@ -43,17 +51,17 @@ export function getPieceSVG(type, color) {
 
   if (type === 'n') {
     return `<svg viewBox="0 0 45 45" class="piece-svg" aria-hidden="true">
-      <path d="M13 39h21v-3.5H13V39zm3.5-3.5c.5-4.5 2-8 5.2-10.2-2.2.8-5.4 1.6-7.6.2-1.7-1.1-1.8-3.4-.5-5.3 1.7-2.4 4.2-5 5.4-7.5l-1.5-3.5c2.7.5 4.6 1.8 5.7 3.2 4.5.3 8.8 3.2 10.6 8.3 1.3 3.8 1.2 9.4-.2 14.8H16.5z" fill="${c.fill}" stroke="${c.stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <path d="M10 39v-4h25v4z M14 35c1-5 5-8 9-12l-3 1-6 4c-4 1-7-4-5-7l7-10-1-6 6 4C33 9 37 20 34 35z" fill="${c.fill}" stroke="${c.stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
       <circle cx="19.5" cy="17.2" r="1.4" fill="${c.detail}"/>
-      <path d="M27.5 16c2.6 2.8 3.5 8 2.6 15" fill="none" stroke="${c.detail}" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M25 13Q33 18 30 31" fill="none" stroke="${c.detail}" stroke-width="1.5" stroke-linecap="round"/>
     </svg>`;
   }
 
   if (type === 'b') {
     return `<svg viewBox="0 0 45 45" class="piece-svg" aria-hidden="true">
       <circle cx="22.5" cy="8.5" r="2.7" fill="${c.fill}" stroke="${c.stroke}" stroke-width="${sw}"/>
-      <path d="M15.5 31c0-5.5-1.5-10.5 7-18.5 8.5 8 7 13 7 18.5H15.5z" fill="${c.fill}" stroke="${c.stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <path d="M19 21.5h7M22.5 18v7" stroke="${c.detail}" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M15 32Q9 22 22.5 11Q36 22 30 32Z" fill="${c.fill}" stroke="${c.stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <path d="M27 17l-5 7M16 28h13" stroke="${c.detail}" stroke-width="1.8" stroke-linecap="round"/>
       <path d="M12 36.5c3.5-2.5 7-3.5 10.5-3.5s7 1 10.5 3.5l-1.8 3H13.8l-1.8-3z" fill="${c.fill}" stroke="${c.stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
     </svg>`;
   }

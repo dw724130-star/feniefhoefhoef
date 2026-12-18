@@ -3,29 +3,29 @@
    ========================================================= */
 
 :root {
-  --bg: #0f1219;
-  --bg-elevated: #171c28;
-  --bg-card: #1d2333;
+  --bg: #10151c;
+  --bg-elevated: #181f29;
+  --bg-card: #1b232e;
   --bg-card-hover: #242c40;
   --border: rgba(255, 255, 255, 0.09);
   --border-strong: rgba(255, 255, 255, 0.18);
   --text: #f3f6fc;
-  --text-muted: #98a2b8;
-  --accent: #7c5cff;
-  --accent-soft: rgba(124, 92, 255, 0.18);
+  --text-muted: #afbbcb;
+  --accent: #22685d;
+  --accent-soft: rgba(104, 211, 182, 0.15);
   --danger: #ef4444;
   --success: #10b981;
   --warn: #f59e0b;
 
   /* Classic Wood Board Theme */
-  --sq-light: #edd6b0;
-  --sq-dark: #b88762;
-  --sq-coord-light: #9b6b49;
-  --sq-coord-dark: #f2dfc0;
+  --sq-light: #f1e6ce;
+  --sq-dark: #a77756;
+  --sq-coord-light: #754427;
+  --sq-coord-dark: #fff6e5;
   --sq-select: rgba(250, 204, 21, 0.56);
-  --sq-last: rgba(250, 204, 21, 0.34);
+  --sq-last: rgba(255, 225, 78, 0.46);
 
-  --radius-lg: 18px;
+  --radius-lg: 14px;
   --radius-md: 12px;
   --radius-sm: 8px;
   --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.45);
@@ -207,7 +207,7 @@ html, body {
   gap: 18px;
   padding: 22px 24px;
   border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, rgba(124, 92, 255, 0.16), rgba(14, 165, 233, 0.08) 55%, var(--bg-elevated));
+  background: var(--bg-elevated);
   border: 1px solid var(--border);
   margin-bottom: 24px;
 }
@@ -260,7 +260,7 @@ html, body {
 }
 
 .search-box input:focus {
-  border-color: var(--accent);
+  border-color: #87d6ff;
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
@@ -445,7 +445,7 @@ html, body {
 
 .play-layout {
   width: 100%;
-  max-width: 1220px;
+  max-width: 1020px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 350px;
   gap: 20px;
@@ -455,13 +455,13 @@ html, body {
 .board-stage {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-end;
   gap: 10px;
   min-width: 0;
 }
 
 .player-strip {
-  width: min(calc(100dvh - 214px), calc(100vw - 410px), 650px);
+  width: min(max(340px, 100dvh - 240px), calc(100vw - 410px), 650px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -563,7 +563,7 @@ html, body {
 /* ==================== CHESSBOARD ==================== */
 .board-frame {
   position: relative;
-  width: min(calc(100dvh - 214px), calc(100vw - 410px), 650px);
+  width: min(max(340px, 100dvh - 240px), calc(100vw - 410px), 650px);
   aspect-ratio: 1 / 1;
   border-radius: 14px;
   overflow: hidden;
@@ -602,10 +602,6 @@ html, body {
   background: var(--sq-dark);
 }
 
-.sq.selected {
-  box-shadow: inset 0 0 0 999px var(--sq-select);
-}
-
 .sq.last-move {
   box-shadow: inset 0 0 0 999px var(--sq-last);
 }
@@ -622,19 +618,19 @@ html, body {
 .sq.legal-empty::after {
   content: "";
   position: absolute;
-  width: 30%;
-  height: 30%;
+  width: 26%;
+  height: 26%;
   border-radius: 50%;
-  background: rgba(15, 23, 42, 0.34);
+  background: rgba(11, 33, 36, 0.48);
   pointer-events: none;
 }
 
 .sq.legal-capture::after {
   content: "";
   position: absolute;
-  inset: 6%;
+  inset: 3%;
   border-radius: 50%;
-  border: 5px solid rgba(15, 23, 42, 0.38);
+  border: clamp(3px, 0.45vw, 6px) solid rgba(20, 39, 44, 0.55);
   pointer-events: none;
 }
 
@@ -736,13 +732,13 @@ html, body {
 .piece-wrap {
   position: relative;
   z-index: 3;
-  width: 88%;
-  height: 88%;
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+  filter: drop-shadow(0 1px 1px #0003);
 }
 
 .piece-wrap.dragging-source {
@@ -812,7 +808,8 @@ html, body {
   width: 82px;
   height: 82px;
   pointer-events: none;
-  transform: translate(-50%, -68%) scale(1.16);
+  inset: 0 auto auto 0;
+  will-change: transform;
   filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.55));
 }
 
@@ -821,7 +818,7 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  height: min(calc(100dvh - 88px), 740px);
+  height: min(max(480px, 100dvh - 104px), 786px);
 }
 
 .panel-card {
@@ -844,7 +841,7 @@ html, body {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--accent);
+  color: var(--text-muted);
 }
 
 .win-badge {
@@ -1152,8 +1149,9 @@ html, body {
     padding: 12px 14px 28px;
   }
 
+  .board-stage { align-items: center; }
   .play-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     max-width: 720px;
     gap: 14px;
   }
@@ -1181,6 +1179,104 @@ html, body {
   }
   .board-frame,
   .player-strip {
-    width: min(96vw, 56dvh);
+    width: min(100%, 60dvh);
   }
+}
+
+/* Standard game setup */
+.setup {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--border);
+}
+.setup fieldset { margin: 0; padding: 0; border: none; min-width: 0; flex: 1 1 auto; }
+.setup legend {
+  margin-bottom: 8px;
+  font-size: .84rem;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+.segments {
+  border-radius: 11px;
+  display: flex;
+  flex-wrap: wrap;
+  background: var(--bg);
+  padding: 4px;
+  gap: 3px;
+}
+.segments label, .start {
+  display: grid;
+  place-items: center;
+  padding: 0 12px;
+  min-height: 40px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 650;
+  font-size: .9rem;
+  transition: background .15s, color .15s;
+}
+.segments label { flex: auto; color: var(--text-muted); position: relative; }
+.segments input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.segments label:hover, .cat-tab:not(.active):hover, .ctrl-btn:hover { background: var(--bg-card-hover); color: var(--text); }
+.segments label:has(:checked), .start { background: #a1e8cf; color: #102d28; }
+.start { text-decoration: none; min-height: 48px; padding: 0 24px; font-size: 1rem; }
+.start:hover { background: #c4fbe7; }
+:focus-visible, .segments label:has(:focus-visible) { outline: 3px solid #87d6ff; outline-offset: 2px; }
+.sq:focus-visible { outline: 3px solid #154c80; outline-offset: -3px; z-index: 6; }
+.sq.selected { box-shadow: inset 0 0 0 3px #164940, inset 0 0 0 999px var(--sq-select); }
+.sq.in-check { box-shadow: inset 0 0 0 3px #a41323; }
+.sq.legal-empty:hover::after { transform: scale(1.25); }
+.sq.legal-empty::after { transition: transform .12s; }
+.clock {
+  font: 700 1.2rem/1.2 ui-monospace, monospace;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-muted);
+}
+.clock.running { background: #a1e8cf; color: #102d28; }
+.captured-row { margin-left: auto; font-size: .85rem; }
+.elo-pill { border-color: var(--border-strong); color: var(--text); }
+.game-card[href="#/play/tony-normal"] {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  gap: 24px;
+}
+@media (max-width: 560px) {
+  .game-card[href="#/play/tony-normal"] {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+}
+.move-list .move-cell:last-child:not(:empty),
+.move-list .move-cell:has(+ .move-cell:last-child:empty) { background: var(--accent-soft); }
+@media (max-width: 760px) {
+  .home-view { padding: 12px; }
+  .hero-strip { padding: 16px; }
+  .setup fieldset, .start { width: 100%; }
+  .segments label { min-height: 44px; padding: 0 7px; }
+  .section-head p { display: none; }
+  .category-tabs { flex-wrap: nowrap; overflow-x: auto; padding: 5px; }
+  .cat-tab { white-space: nowrap; }
+  .topbar { padding-inline: 10px; gap: 6px; }
+  .topbar-right { gap: 5px; }
+  .player-strip { flex-wrap: wrap; gap: 5px; padding: 6px; }
+  .strip-identity { flex: 1; gap: 5px; }
+  .captured-row:not(:empty) { order: 3; flex-basis: 100%; max-width: none; }
+  .captured-row:empty { display: none; }
+  .cap-mini { width: 16px; height: 16px; }
+  .clock { font-size: 1rem; }
+}
+@media (max-width: 420px) {
+  .brand-text { font-size: .95rem; }
+  .pill-btn { font-size: .78rem; padding-inline: 6px; }
+  .topbar-left:has(+ .topbar-right #btn-home-nav:not([hidden])) .brand-text { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
 }
